@@ -34,9 +34,15 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-11-25)
+## ⚠️ Status / Actuals (as of 2026-12-01)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-01 (SendJournal schedule change in force from 12/2; release-plan check added)
+
+- **DEVOPS-7251** (SendJournal → 18:00 JST on the 2nd business day): **Done** (2026-11-19), deployed to production 2026-11-13; first run **2026-12-02 18:00 JST**. DevOps-owned, not ASC-team work. The `send.sh` command order (MonthlyRate before SendJournal) and `pre.sh` are not confirmed in the ticket → **added to the ASCA / ASCI release plan as a double-check (Lead)**.
+- **Runs to watch after the release:** **2027-01-05 18:00** — first SendJournal on the released ASCA / ASCI code (December data, no CAP/CIP); **2027-02-02 18:00** — first run with CAP/CIP data (202701).
+- CAP-382 → Done (12-01). No other plan or date changes since 11-25.
 
 ### Non-working days — PH dev team, 2026-11-26 → 2027-01-15 (added 2026-11-26)
 
