@@ -1,0 +1,133 @@
+# B2B CAP/CIP extension — grounding register for the G1 requirements drafts
+
+## Document Info
+
+| | |
+|---|---|
+| **Document type** | Investigation Report (evidence register for two spec drafts) |
+| **Status** | Done — register + grounding check of both drafts (§6) |
+| **Date** | 2026-12-02 |
+| **Author** | Noel Palo, Lead |
+| **Assisted by** | **Kiro — code and spec reading, source matching and the grounding check were done by Kiro**; reviewed by the Lead |
+| **Mode** | READ-ONLY. No code, spec or ticket changed. |
+| **Branches read** | accounting `origin/feature/ASCA/ASCA-master` @ `454e0d94` (2026-11-10, ASCA-91) and `origin/feature/ASCI/ASCI-master` @ `566cc6eb` (2026-11-10, ASCI-19), fetched 2026-12-02 15:01. Same commits as Cristoff-san's v4 re-check (2026-11-23). |
+| **Used by** | `projects/asca/specs/asca-spec-03-b2b-cap-extension/requirements.md`, `projects/asci/specs/asci-spec-02-b2b-cip-extension/requirements.md` |
+
+**Status legend:** **Verified** = read by Kiro in code or spec on the branches above. **Reported** = stated by Kuroda-san or on Cristoff-san's page, not re-run by Kiro (e.g. production queries). **Open** = not settled → G1 question.
+
+**Source keys:**
+- **[K-1117]** Kuroda-san, Slack #prj_asch 2026-11-17 1:28 PM (scope gap) · **[K-1119a]** 2026-11-19 12:03 PM (estimate request / scope) · **[K-1119b]** 2026-11-19 6:03 PM (answers + follow-ups) · **[K-1124a]** 2026-11-24 11:33 AM (release conditions) · **[K-1124b]** 2026-11-24 5:21 PM (1/11 tentative) — export `ASC-XXX_CHATS-SLACK-20261111-20261123.md` (Lead's notes folder).
+- **[CF §x]** Cristoff-san, Confluence AFH page 4872699994 "B2B CAP/CIP Allocation Support — Investigation & Estimate", **v7** (2026-11-23), section §x.
+- **[L-1124]** Lead decision 2026-11-24 (code placement) — tracker 2026-11-24.
+
+---
+
+## 1. Plan_id gates in the code (what B2B must pass)
+
+| # | Branch | File:line | What it does today | Status |
+|---|---|---|---|---|
+| G-1 | ASCA + ASCI | `app/Libs/RevenueAllocation/BundleDetectionService.php:159` | Detection SQL: `whereIn('c.plan_id', CoachingAndAppPlanEnum::toArray())` (1016–1027) and `product_id IN (10005, 10015, 10022)` (:161–164) | Verified |
+| G-2 | ASCA + ASCI | `BundleDetectionService.php:189` | PHP re-check `CoachingAndAppPlanEnum::exists()` on every row (Spec 01 Req 2.6) | Verified |
+| G-3 | ASCA + ASCI | `Refund/RefundLinkageResolver.php:111` | CAP refund linkage returns null unless the original plan is in `CoachingAndAppPlanEnum` and not in `CoachingIntensivePlanEnum` | Verified |
+| G-4 | ASCI only | `Cip/CipChargeConverter.php:112` | Conversion only for product 10025 on `CoachingIntensivePlanEnum` (1028–1032) | Verified |
+| G-5 | ASCI only | `Cip/CipBundlePairing.php:57` | Pairing returns null unless the CI charge's plan is in `CoachingIntensivePlanEnum` | Verified |
+| G-6 | ASCI only | `Cip/CipRefundLinkageResolver.php:72` | CIP refund linkage returns null unless the original plan is in `CoachingIntensivePlanEnum` | Verified |
+| G-7 | ASCI only | `Cip/CipRefundAllocator.php:101` | CIP refund query: `whereIn('c.plan_id', CoachingIntensivePlanEnum cases)` | Verified |
+
+## 2. Current behavior relevant to B2B (verified in code)
+
+| # | Fact | Evidence | Status |
+|---|---|---|---|
+| C-1 | Grouping key always = `student_id`, `order_no` (or `null`), `plan_id`, `start_date`, `end_date`; a valid CAP bundle is exactly 1 coaching (10005 / 10015) + 1 App (10022) | `BundleDetectionService.php` `groupKey()` :225–, `buildBundle()` :251–312 (`new BundleData` :304) | Verified |
+| C-2 | Incomplete / ambiguous groups at detection are **logged as V-3 warnings only** — no `log_alloc_bundle_outcomes` row | `BundleDetectionService.php` `warnV3()` :347– (Log::warning only); `AllocationInjector` records outcome rows only for formed bundles (V-7 :364, no formula :388, V-1 :442 / :699) | Verified |
+| C-3 | Formula is chosen by `BundleType` (CAP → `TwoWayAllocationFormula`), not by plan_id | `Formula/AllocationFormulaRegistry.php` `selectFor()` :116–127 | Verified |
+| C-4 | Reference prices are resolved by `product_id` + `effective_from` only (no plan_id) | `ReferencePriceResolver.php` `resolve()` :45–54 | Verified |
+| C-5 | V-7 (App `paid_price` ≠ 0 → skip as V-3 + outcome row) already exists for CAP | `AllocationValidator.php` `guardNonZeroApp()` :262–; `AllocationInjector.php` :355–370 | Verified |
+| C-6 | Refund detection has **no plan filter**: negative coaching (10005 / 10015) rows; a refund whose original is not in scope is ignored **silently** (no warning) | `Refund/RefundChargeDetector.php` :116–120 (silent ignore), :156–158 (query) | Verified |
+| C-7 | CIP conversion has **no App = ¥0 guard**: the paired App's `paid_price` is overwritten with the App booking amount | `Cip/CipChargeConverter.php` :89–93 | Verified |
+| C-8 | CIP conversion skips (not exactly 1 CI + 1 App) write a log line only — no table | `Cip/CipSkipLog.php` `recordConversionSkip()` :43 (Log::info :50), `recordRefundSkip()` :65 (Log::warning :72); `CipChargeConverter.php` :79 | Verified |
+| C-9 | CIP pairing key = `student_id`, `plan_id`, `start_date`, `order_no` (no `end_date`); refund rows (`paid_price < 0`) excluded | `Cip/CipBundlePairing.php` :64–85 | Verified |
+| C-10 | CIP App booking = `intdiv(site × 3,980, 75,900)`, Coaching = site − App | `Cip/CipChargeConverter.php` :89–90 | Verified |
+| C-11 | Wiring on ASCI-master: CIP conversion before the daily-rate write (`CommonUtil.php:407`), CAP injector (`:493`), CIP refund allocator (`:506`); ASCA-master has the injector only (`:475`) | `git show` of `app/Libs/CommonUtil.php` on both branches | Verified |
+| C-12 | `BundleData::$orderNo` is `?int` | `Formula/BundleData.php` constructor doc | Verified |
+| C-13 | Multi-month 10% example: 75,900 × 6 × 0.9 = 409,860 → App 21,492 / Coaching 388,368; 5%: 432,630 → App 22,686 / Coaching 409,944 | Python check of C-10 on 2026-12-02 | Verified |
+
+## 3. Signed-off requirements B2B changes
+
+| # | Spec (accounting repo `.kiro/specs/`) | Requirement | Current text (short) | Status |
+|---|---|---|---|---|
+| S-1 | `asca-spec-01-foundation` | Req 2.1 | `CoachingAndAppPlanEnum` with plan_ids 1016–1027 | Verified |
+| S-2 | Spec 01 | Req 2.6 | plan-ID membership check in `CoachingAndAppPlanEnum` always applied before a charge is treated as CAP | Verified |
+| S-3 | Spec 01 | Req 2.7 | `CoachingIntensivePlanEnum` not used in Foundation detection | Verified |
+| S-4 | Spec 01 | Req 6.1 | detection selects `plan_id` in `CoachingAndAppPlanEnum` (1016–1027) only, products {10005, 10015, 10022} | Verified |
+| S-5 | Spec 01 | Req 6.2 | a CIP plan or any plan with no registered formula is skipped (V-3) | Verified |
+| S-6 | Spec 01 | Req 10.1 | test-data seeder covers CAP plans 1016–1027 | Verified |
+| S-7 | `asca-spec-02a-cap-core-injection` | Scope (line 20) | "CAP-only. Detection is CAP plans 1016–1027" | Verified |
+| S-8 | `asca-spec-02b-refund-allocation` | Scope (line 15, 202) | CAP only | Verified |
+| S-9 | `asca-spec-02c-allocation-detail-csv` | Req 2.2, Req 5.1 | CIP filtered out by plan_id before bundle formation | Verified (now historical: the CSV was removed by ASCA-78; the requirement text still exists) |
+| S-10 | `asci-spec-01-cip-integration` | Introduction / Out of scope | CIP = plan_id 1028–1032 | Verified |
+| S-11 | ASCI-01 | Req 2.7 | pair CI with App by `student_id` + `order_no` + `plan_id`; when `order_no` NULL, by `start_date` | Verified |
+
+Not changed by B2B: Spec 01 Req 6.3 (group by `student_id`, `order_no`, `plan_id` when `order_no` is present) — B2B reuses it as written [K-1119a].
+
+## 4. Agreed rules and facts (with source)
+
+| # | Rule / fact | Source | Status |
+|---|---|---|---|
+| R-1 | B2B plan range: `plan_id ≥ 20000000` + product combination; **no `contract_type` filter** (first request said ≥ 30000000; corrected) | [K-1119b] item 1; [CF §0.1 #1] | Reported (decision) |
+| R-2 | Production `mst_plan`: B2B department-course plans 20000001–20024537 (14,545); B2B2C 30000001–30013186 (3,204); outliers 10005951 (below range) and 2001378011 | [CF §0.2 Q1-a, Q1-b, Q1-d] | Reported (prod query by Cristoff-san) |
+| R-3 | 0 charges with 10022 / 10025 on plan_id ≥ 20000000 (B2B CAP/CIP not sold yet) | [CF §0.2 Q1-e], 2026-11-20 | Reported |
+| R-4 | ~4,000 B2B coaching-only charges per year (10005 / 10015) on plan_id ≥ 20000000 → **App-present rule required, in the detection SQL** | [CF §0.2 Q1-f] | Reported |
+| R-5 | CIP side also needs the App-present rule (otherwise a `[CIP_CONVERSION]` skip line every run) | [CF §v4.2 #2]; C-8 | Reported + Verified (skip writes log only) |
+| R-6 | Sales answers: App on a B2B contract always ¥0; Coaching and App same start/end dates; never CAP coaching + 10025 together; long-term discount is in `paid_price` typed by admin | [K-1119b] "Answers from Sales" | Reported |
+| R-7 | Keep safety-net guards anyway: App-present rule, App = ¥0 guard in the CIP converter, V-3 skip if CAP coaching and 10025 are in one group | [K-1119b] | Reported (decision) |
+| R-8 | Rounding: follow existing logic (CIP App = FLOOR, Coaching = total − App, then the existing monthly proration); Coaching + App = paid_price; Σ monthly = charge total; add a multi-month long-term-discount test | [K-1119b] item 3; C-10, C-13 | Reported + Verified |
+| R-9 | Long-term discounts: 6 months 5%, 12 months 10%; same list prices as B2C | [K-1117] | Reported |
+| R-10 | Refunds: no flow refunds a B2B charge in prod → **Scope A** (no B2B refund support + warning log) | [K-1119b] item 4; [CF §0.4] | Reported (decision) |
+| R-11 | Prod admin REFUND has a `manual` amount (DEVOPS-6003): the warning log should include the refund amount | [CF §v4.2 #6, R24] | Reported |
+| R-12 | Reuse the existing `order_no` grouping; update guards / Validator | [K-1119a] | Reported (decision) |
+| R-13 | Two more B2B charge-creation paths: `post_regStudent()` and the B2C→B2B switch `prorated/refund.php addContract()` (one charge per month per product, per-product end dates) → DEV04 case | [CF §v4.2 #3, R23] | Reported |
+| R-14 | No migration needed (plan_id columns hold B2B values) | [CF §v4.2 #7] | Reported |
+| R-15 | Student replacement (LMS 受講生の入れ替え) not verified | [K-1119a], [K-1119b] item 5; [CF §0.5] "In progress" | **Open** |
+| R-16 | Release conditions: own branch, not merged into the shared branch before the Dec 17 release; DEV04 UAT data zero difference on all B2C/B2E rows (Dec code vs B2B code); November production data, no change on non-CAP/CIP rows (esp. B2B coaching-only); do not fail the whole month on B2B checks — skip only the B2B bundle; 0 production charges with plan_id ≥ 20000000 and 10022; compare with the 202701 output if released after it | [K-1124a] | Reported (condition) |
+| R-17 | Release: week of 1/11/2027, tentative, business-approved | [K-1124b] | Reported |
+| R-18 | B2B sells CAP/CIP from the April 2027 plan revision (at most one early case before); student replacement may happen | [K-1117] | Reported |
+| R-19 | Code placement: shared logic in ASCA, pulled into ASCI; unique logic per project; ASCA is the dependency | [L-1124] | Decision |
+| R-20 | Downstream (asked in [K-1119a]): DailyRate / MonthlyRate / CalculationSummary CSVs do not depend on the plan_id range (log tables have no plan_id; allocation is written into paid_price); TrnCharge CSV only outputs plan_id; AllocationDetail CSV removed (ASCA-78); Metabase ASCA-8 not built yet and must not filter plan_id 1016–1027; `TrnCharge::getTrnChargeList()` filters only paid / status / paid_at | [CF §2.7]; `getTrnChargeList()` also C-11 / ASCM report 2026-11-26 | Reported (CF §2.7); getTrnChargeList Verified |
+
+**Not used (outdated on the Confluence page):** D-9 branch plan (ASCI → ASCA merge), "week of Jan 12 / Jan 2 FINAL", G2 Dec 2–4. Superseded by R-19, R-17 and the non-working days (12/3–4).
+
+## 5. Findings that differ from the Confluence page
+
+1. **V-3 at detection writes no outcome row (C-2).** [CF §0.2 Q1-f] says that without the App-present rule each B2B coaching-only charge "would become a V-3 'incomplete bundle' warning + outcome row every month". In the code, detection-level V-3 skips are **log warnings only**. The App-present rule is still needed (≈ 4,000 warnings/year and query volume), but the "outcome row" part is not accurate.
+2. **CAP coaching + 10025 in one group cannot be detected today (G-1).** The CAP query only selects 10005 / 10015 / 10022, so a 10025 charge never enters a CAP group. The R-7 V-3 guard needs new logic, not a change to an existing check.
+3. **B2B refunds are ignored silently today (C-6, G-7).** CAP: detected, then dropped without a warning when the original is not a CAP plan. CIP: not selected at all (plan filter in the query). Scope A's warning log is new behavior on both sides.
+4. **CIP converter has no App = ¥0 guard (C-7).** The CAP side has V-7 (C-5); the CIP side needs a new guard [R-7].
+
+---
+
+## 6. Grounding check of the two drafts
+
+Checked 2026-12-02 after both drafts were written. Every acceptance criterion was matched to a row above.
+
+| Draft criterion | Basis | Result |
+|---|---|---|
+| ASCA-03 Req 1 (range rule, product combination, App-present in SQL, no contract_type filter, existing ranges unchanged) | R-1, R-4, R-19; G-1, G-2; S-1, S-2, S-4 | Pass |
+| ASCA-03 Req 1.5 (B2B2C range) | R-2 | Open → G1 Q1 (kept as a question) |
+| ASCA-03 Req 2 (grouping, 2-way formula, reference prices) | R-12; C-1, C-3, C-4; Spec 01 Req 6.3 | Pass |
+| ASCA-03 Req 3 (V-3 CAP + 10025 guard; V-7 reused; detection skips logged) | R-7; C-2, C-5; §5 items 1–2 | Pass |
+| ASCA-03 Req 4 (Scope A warning with amount, never fails the run) | R-10, R-11; C-6; §5 item 3 | Pass |
+| ASCA-03 Req 5 (no change for existing data) | R-16 | Pass |
+| ASCA-03 Req 6 (test data / DEV04) | R-4, R-9, R-13; S-6 | Pass |
+| ASCA-03 Req 7 (release constraints) | R-3, R-16, R-17, R-19 | Pass |
+| ASCI-02 Req 1 (CIP B2B detection, reuse shared rule) | R-1, R-19; G-4, G-5; S-10, S-11 | Pass |
+| ASCI-02 Req 2 (App-present on CIP side) | R-5; C-8 | Pass |
+| ASCI-02 Req 3 (App = ¥0 guard in converter) | R-6, R-7; C-7 | Pass |
+| ASCI-02 Req 4 (rounding + multi-month test, worked numbers) | R-8, R-9; C-10, C-13 | Pass (arithmetic re-computed) |
+| ASCI-02 Req 5 (CIP Scope A warning) | R-10, R-11; G-6, G-7; §5 item 3 | Pass |
+| ASCI-02 Req 6 (no change / release by reference) | R-16 | Pass |
+| Lesson-included B2B plans (ASCI-02 Req 1.4) | [K-1119a] asks to check; CF §2.4 not re-read by Kiro | Open → G1 question |
+| ASCA-03 Req 7.5 + Out of scope (CSV / Metabase) | R-20 | Pass (from CF §2.7; was a G1 question, removed 12-02) |
+| Student replacement | R-15 | Open → G1 question |
+
+**Mechanical check:** 48 acceptance criteria (ASCA-03: 30, ASCI-02: 18), **0 without a source tag**; every cited G- / C- / S- / R- id exists in this register. No acceptance criterion relies on an estimate. The 20.0 pd estimate [CF §0.6] is cited only in the Document Info "Effort" line as Cristoff-san's figure.
