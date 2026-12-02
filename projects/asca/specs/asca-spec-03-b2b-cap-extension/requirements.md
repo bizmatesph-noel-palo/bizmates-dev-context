@@ -25,7 +25,7 @@
 1. **B2B2C range.** `plan_id ≥ 20000000` also covers the B2B2C department plans 30000001–30013186 (3,204 plans) [R-2]. This draft relies on the product combination + App-present rule to keep them out (Req 1.5). Is that enough, or should the rule be an explicit range 20000000–29999999 (plus the outlier 2001378011)?
 2. **Guards scope.** Should the new guards (Req 3.1, CAP coaching + 10025 in one group) apply to B2B plans only, or to all plans? Applying them to 1016–1027 would change signed-off ASCA behavior; this draft limits them to B2B.
 3. **Outlier plan 10005951** (B2B, below 20000000, `available_to` 2030-12-31) [R-2]. It has no coaching / App charges. Out of scope here; should Admin close it?
-4. **Student replacement (LMS 受講生の入れ替え).** Not verified [R-15]. Staging has no accounting system; the check is LMS + `trn_charge` data, and DEV04 has no B2B CAP/CIP data yet. Where and when should it be run, and by whom? Until then this draft does not assume it passes (Req 6.4).
+4. **Student replacement (LMS 受講生の入れ替え).** This check only needs LMS + the Bizmates DB (`trn_charge` before / after), not the accounting batch. The staging run planned for 11/20–11/27 has no result recorded yet [R-15]. If it hasn't been done, we propose running it on DEV04 after the B2B Coaching + App test data is created (Req 6.1), as part of the B2B DEV04 verification. Is that OK, and who should do the LMS step? Until then this draft does not assume it passes (Req 6.4).
 
 ## Introduction
 
@@ -120,7 +120,7 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 1. THE team SHALL create DEV04 B2B test data: B2B plans with 10005 + 10022 and 10015 + 10022, multi-month contracts with the long-term discounts (6 months 5%, 12 months 10%), and B2B coaching-only charges. [R-9, R-4; CF D-8]
 2. THE DEV04 cases SHALL include charges created through `post_regStudent()` and through the B2C→B2B switch (`prorated/refund.php addContract()`), and SHALL check that Coaching and App get the same dates through both. [R-13]
 3. THE DEV04 run SHALL include a detection volume check with B2B coaching-only charges present. [R-4]
-4. THE student-replacement check SHALL be run where and when G1 Q4 decides; this spec does not assume it passes. [R-15]
+4. THE team SHALL run the student-replacement check (LMS 受講生の入れ替え on a B2B student with Coaching + App; compare `trn_charge` before / after for both charges: `student_id`, dates, `order_no`, `plan_id`, `paid_price`). It SHALL pass WHEN the new student's Coaching and App charges keep the same dates, `order_no` and `plan_id`. Proposed: on DEV04 after the test data in 6.1 exists, unless the staging run already gave a result. *(Pending G1 Q4.)* IF it fails, THEN the LMS / bizmates.jp fix is out of scope and estimated separately; the batch skips that bundle as V-3. [R-15; CF §0.5]
 
 ### Requirement 7: Release constraints
 
