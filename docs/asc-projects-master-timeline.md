@@ -34,9 +34,19 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-12-01)
+## ⚠️ Status / Actuals (as of 2026-12-03)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-03 (B2B spec approach decided; G1 requirements drafted for ASCA + ASCI; JIRA layout drafted; team building 12/3–12/4)
+
+- **B2B CAP/CIP — spec approach decided (Lead, 12-01): two delta specs**, not change requests (B2B amends signed-off requirements in Spec 01, 02a, 02b, 02c and ASCI-01, adds new behavior, and has its own release): `asca-spec-03-b2b-cap-extension` (shared B2B plan-scope rule + CAP) and `asci-spec-02-b2b-cip-extension` (CIP only, depends on ASCA Spec 03). Code placement unchanged (11-24): shared logic in ASCA, pulled into ASCI.
+- **G1 requirements drafted (12-02, Kiro-assisted, dev-context):** ASCA Spec 03 — 7 requirements, 30 criteria; ASCI Spec 02 — 6 requirements, 18 criteria. Every criterion traced to its source in the grounding register (`projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/`). G1 questions: B2B2C range inside `≥ 20000000`; guards B2B-only or all plans; outlier plan 10005951; student replacement (proposal: DEV04 after the B2B test data); lesson-included B2B CIP plans. **G1 was due 12/1; drafts announced at the 12-02 DSM; sending to Kuroda-san not confirmed.**
+- **No enum change** needed for B2B or ASCH: B2B is a range rule next to the existing enums (Admin can create any plan_id); ASCH uses the existing CAP / CIP plans.
+- **JIRA layout drafted (12-03, not created):** one epic + 6 stories per project (`[Spec 03] —` ASCA, `[Spec 02] —` ASCI). Estimate stays **20.0 pd** (Cristoff-san, Scope A): ASCA 15.0 (incl. shared spec / review / DEV04 / QA), ASCI 5.0. Creation timing (after G1 or epic + Requirements story now) is the Lead's decision.
+- **B2B schedule (revised view):** G1 slipped from 12/1 (drafts out ~12/2–12/7); G2 cannot start before 12/7 (12/3–4 team building, 12/8 holiday) instead of 12/2–12/4; dev 12/7–12/18 starts later accordingly. Release target unchanged: **week of 2027-01-11 (tentative)** — to re-check once G1 is signed off.
+- **Non-working:** 12/3 IT team building; 12/4 team building + company Christmas party; resume Mon 12/7; 12/8 PH holiday. QA regression days left: 12/7, 12/9–12/11.
+- **Unchanged:** ASCA / ASCI release 12/14–12/17 (tentative); QA regression to 12/11; code freeze from 12/18.
 
 ### Snapshot — 2026-12-01 (SendJournal schedule change in force from 12/2; release-plan check added)
 
