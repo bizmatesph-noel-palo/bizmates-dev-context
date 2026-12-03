@@ -51,7 +51,7 @@
 | Date | Day | Reason |
 |---|---|---|
 | 2026-11-30 | Mon | PH holiday (Bonifacio Day) |
-| 2026-12-03 – 12-04 | Thu – Fri | IT team building |
+| 2026-12-03 – 12-04 | Thu – Fri | IT team building (12-04 also the company Christmas party) |
 | 2026-12-08 | Tue | PH holiday (Immaculate Conception) |
 | 2026-12-24 – 12-25 | Thu – Fri | PH holiday (Christmas Eve / Christmas Day) |
 | 2026-12-30 – 12-31 | Wed – Thu | PH holiday (Rizal Day / last day of the year) |
