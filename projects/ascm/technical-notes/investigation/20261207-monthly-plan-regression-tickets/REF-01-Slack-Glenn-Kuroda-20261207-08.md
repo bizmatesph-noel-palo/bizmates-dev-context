@@ -444,3 +444,43 @@ Added 2026-12-09.
 > • @Noel san, do you know if a manual correction was done on 7/3 around 00:10–00:23 (for example, for the premature expiry issue before ASC-311 was deployed on 7/13)?
 >
 > Thank you very much :bow:
+
+## 17. Kuroda-san, 2026-12-09 (about 5:30 PM and 5:50 PM): 7/3 edits traced to DEVOPS-6115
+
+Added 2026-12-09. The first message was pasted as "23 minutes ago"; time approximate.
+
+> Hayato Kuroda  23 minutes ago
+> Thanks @Throysan, this is a very important finding.
+> My June CSV matches: exactly 11 rows (9 Bizmates, 2 Zipan) have updated_at between 00:10 and 00:23 on 7/3.
+>
+> Two more things to check, please:
+>
+> Timing against the journals:
+> the freee journals and CalculationSummary are created by SendJournalsData from log_sum_calculation, not from the monthly rows directly.
+> Could you check when the 202606 rows in log_sum_calculation were created (before or after 00:10 on 7/3), and when the June journals were sent to freee?
+> If they were created before the edits, freee holds the pre-edit amounts (for example 7,920 JPY for 3073269), not the CSV amounts.
+>
+> July (5 rows) and September (4 rows) also have updated_at 1 second after created_at. Is this the ASC-311 post-insert correction, or something else?
+>
+>
+> For who made the June edits: it was most likely @Sizhe Wu-san from the JP data/ops side. So Noel san may not know, and we will look for records (Redmine / Slack) on the JP side.
+> Your checks are still the key part: the before/after values of the 11 rows, and whether log_sum_calculation for 202606 was created before or after the edits (00:10-00:23 on 7/3).
+>
+> Hayato Kuroda  [5:50 PM]
+> @Throy san @Noel san
+> I found the log, that’s her.
+> https://bizmatesinc.slack.com/archives/C0A1E2D7AF7/p1782974915063089
+>
+> this was from 20260702
+>
+> Sizhe Wu  [2:48 PM]
+> Good afternoon @Throy san cc: @Hayato Kuroda san @Roi Patrick Florentino san
+> I have made a SQL plan to fix the suspicious records. Kindly review it at your convenience. If it looks good on your end, I'd like to proceed with the execution today at midnight between MonthlyRateCalculationCommand and SendJournalsDataCommand.
+> https://bizmates.atlassian.net/browse/DEVOPS-6115
+
+### DEVOPS-6115 (read from Jira on 2026-12-09, read-only)
+
+- Summary: "Fix problematic log_monthly_rate_calculation records before SendJournalsDataCommand". Task, Low, **Done**. Reporter / assignee: Sizhe Wu. Created 2026-07-02.
+- Known bugs listed: "tickets counted as expired even the contract hasn't ended", "1 ticket used to take 2 lessons", "result = 0 `trn_evaluation` records counted as 'taken'".
+- Plan: prepare the SQL from `log_monthly_rate_calculation_pre`; disable the July `send.sh` cron (`0 0 3 7 *`); 7/3 00:00–00:15 run `MonthlyRateCalculationCommand`; 00:15–00:30 run the SQL plan; 00:30–02:15 run `SendJournalsDataCommand`.
+- Comment (Sizhe Wu, 2026-07-02 15:23 JST), detail table: `bizmates monthly fact`: 1 to fix, "ticket_id = 71089223 was counted twice within June while trn_evaluation.id = 29585402's status = 0. okay to update `number_of_lessons_taken` from 8 to 7 for target_ym = 202606"; `bizmates log_monthly_rate_calculation_pre`: 20 / 20; `zipan monthly fact`: 2 / **0**: "charge_id = 11573, the discrepancy is 1 yen so no need to fix it"; "charge_id = 12658, ticket_id = 109378 was counted twice within May. target_ym = 202605 has been recorded to freee so we cannot update it on our end."; `zipan log_monthly_rate_calculation_pre`: 2 / 2. Attachments `DEVOPS6115_log_monthly_rate_calculation_zipan.sql` / `_bizmates.sql` (not read).

@@ -145,6 +145,30 @@ Code check (`main` at the 7/3 run = `e47476ef`, merged 2026-06-18):
 - `ClearCalculationLogsCommand` deletes by `created_at >= $date` across all log tables (`20260701-pre-delete-scope/REPORT_00_Pre_Delete_Scope_Investigation.md` line 73), so it is not a per-month tool for this.
 - So the comparison rerun should run on **DEV04 or a production copy**, not on production. Its result should be compared with the 11 rows edited on 7/3, as Throy-san says.
 
+### 6b. Who edited the June rows, and what freee holds (REF-01 §17)
+
+**Who:** Sizhe-san (JP data / ops), under **DEVOPS-6115** "Fix problematic log_monthly_rate_calculation records before SendJournalsDataCommand" (Done; read from Jira 12-09). Her plan for 7/3: disable the July `send.sh` cron; run `MonthlyRateCalculationCommand` 00:00–00:15; run the SQL plan 00:15–00:30; then run `SendJournalsDataCommand` 00:30–02:15. The SQL was prepared from `log_monthly_rate_calculation_pre`. Her comment names 3073269's ticket: "ticket_id = 71089223 was counted twice within June while trn_evaluation.id = 29585402's status = 0. okay to update `number_of_lessons_taken` from 8 to 7". So the booked 7 is that correction.
+
+Also from DEVOPS-6115:
+- The three batch bugs were already known in July: early expiry, "1 ticket used to take 2 lessons", and result 0 counted as taken.
+- Zipan 12658 (May double count) was **not** fixed: "target_ym = 202605 has been recorded to freee so we cannot update it". This matches Kuroda-san's May finding.
+- Planned counts (20 Bizmates pre rows, 2 Zipan) differ from the 11 rows updated (9 + 2). The SQL files were not read.
+
+**Q1. Does freee hold the pre-edit or post-edit amounts?** From the code, freee is built from `log_sum_calculation`, and `log_sum_calculation` is built **inside `SendJournalsDataCommand`** from the monthly rows:
+- `SendJournalsDataLogic::execute()` calls `CommonUtil::createDailyRateCalculation()` (on `e47476ef`, SendJournalsDataLogic around 108; Zipan `ZipanUtil::createDailyRateCalculation()`).
+- `createDailyRateCalculation()` reads daily rows plus `log_monthly_rate_calculation` for the month (`LogDailyRateCalculation.php` 90-95) and writes `LogSumCalculation::create(...)` (`CommonUtil.php` 526, 561).
+- `sendFreeeJournals2()` then reads `LogSumCalculation::getLogSumCalculationForTargetYm()` (SendJournalsDataLogic 220) and sends (526-557).
+- So if `SendJournalsDataCommand` ran **after** the SQL plan, as DEVOPS-6115 planned, `log_sum_calculation` and freee hold the **post-edit** amounts (6,930 JPY for 3073269), the same as the CSV.
+- Data to confirm: `created_at` of the 202606 `log_sum_calculation` rows (expected after 00:23 on 7/3) and `log_send_journals_history` for June.
+
+**Q2. July (5 rows) and September (4 rows): updated_at 1 second after created_at.** This fits the ASC-311 correction:
+- From 7/23, `execute()` calls `correctPrematureExpiry()` for Bizmates and Zipan right after the insert, in the same transaction (main 213-219).
+- It updates the affected rows of that `target_ym`. `updated_at` is `useCurrentOnUpdate()` (ls-db migration line 40), so the database sets it at that moment.
+- Both runs (July data in early August, September data in early October) were after the 7/23 merge.
+- Data to confirm: the batch log line `[POST-FIX ASC-311] ... Corrected N row(s) for target_ym=202607 / 202609`, and that the rows match its filter (`c.end_date` on or after the next month's 1st; now `expired = 0`).
+
+**Impact on the rerun and on fix 2:** the rows DEVOPS-6115 corrected by hand are the rows the fixed batch should now produce directly (3073269: 7). Before using a rerun to restate amounts, compare it with the booked rows, which already include these edits. The rerun must not run on production (§6a).
+
 ## 7. Release this month after 12/17 (Kuroda-san, 1:36 PM)
 
 Revised 2026-12-09 with the Lead's corrections.
@@ -191,5 +215,6 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | 7 | Months before May (totals may change) | Kuroda-san |
 | 8 | Code freeze date (12/18 in the timeline vs 12/21 per Kuroda-san); release on the freeze day | Patrick-san (asking Soli-san) |
 | 9 | QA estimate and DEV04 data for the fix | Glenn-san |
-| 10 | Who edited the 11 June rows on 7/3 (00:10–00:23), and why | Lead / Throy-san |
+| 10 | ~~Who edited the 11 June rows on 7/3~~ Sizhe-san, DEVOPS-6115 (§6b). Still open: before/after values of the 11 rows; `log_sum_calculation` 202606 `created_at`; June freee send time | Throy-san |
+| 12 | July (5) / September (4) rows: confirm ASC-311 from the batch log | Throy-san |
 | 11 | Where the May–Nov comparison rerun runs (DEV04 or a copy, not production) | Kuroda-san / Lead |
