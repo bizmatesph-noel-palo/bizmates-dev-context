@@ -220,3 +220,227 @@ Added 2026-12-09.
 > Thank you.
 >
 > cc: @Noel  @Roi Patrick Florentino  @Glenn @Throy
+
+## 9. Kuroda-san, 2026-12-09 1:32 PM and 1:36 PM (reply to the Lead's estimate message; second paragraph posted 1:36)
+
+Added 2026-12-09.
+
+> Thank you @Noel san for the quick response.
+> Let me check and decide them
+>
+> @Noel san @Glenn san cc @Roi Patrick Florentino
+> If biz side approves to release those fixes within this month after 12/17, would it be possible?
+>
+> If yes I'd like to know how much it affects other projects, like ASCA for B2B.
+
+## 10. Throy-san, 2026-12-09 1:47 PM (findings on result 0 / status 0)
+
+Added 2026-12-09. Point 4 cites REPORT-01 G-56 as it read **before** the 12-09 Zipan recheck (see REPORT-01 §5).
+
+> Hi @Hayato Kuroda san cc: @Noel san @Roi Patrick Florentino san @Mark san
+>
+> Here are my findings on result 0 / status 0, to go with Noel san’s REPORT-00/01.
+>
+> 1. How the filter changed in ASC-149
+> • ASC-149 needed charges with no lessons to still show in the CSV. The earlier query built monthly rows from evaluations, so a charge with no lessons had no row.
+> • During development, “no lessons” was first tested with placeholder evaluation rows (result 0). The final query solved it a different way: rows now come from tickets (TicketMonths) with a LEFT JOIN to evaluations, so a month with no lessons appears without needing any evaluation row.
+> • The wider filter (status IN (0,1), result IN (0,1,3)) stayed in the final version and was carried into the batch through ASC-163/164.
+> • Every evaluation row in the ASC-149 dev04 evidence (04-07, 04-10) is result 1, status 1, and the QA cases didn’t include draft or reverted evaluations. So none of the tested cases depend on result 0 or status 0, and removing them doesn’t affect ASC-149 Case 1.
+>
+> 2. Row counting vs. the filter
+> To be precise about the two causes:
+> • The batch counts each evaluation row, not each ticket. This is the SUM in MonthlyUsage and existed before ASC-164; the 04-07 ASC-149 query already counted one row per evaluation. So case 2 (two taught rows on one ticket, all status 1) would be double-counted even with the old status = 1 AND result IN (1,3) filter. This is the same issue as Redmine #11810.
+> • Since ASC-164 (Apr 15), the filter also accepts draft (result 0) and invalid (status 0) rows, which adds case 3.
+>
+> 3. What result 0 and status 0 mean
+> • result 0 is a trainer’s draft (PEDA not yet submitted). In Bizmates, the ticket is only marked used when the evaluation is submitted, and the draft row is updated to result 1 at that point. A check also blocks a second row for the same lesson while a draft exists.
+> • status 0 means the evaluation is no longer valid: either an admin reverted it, or it was a draft replaced by the final evaluation. When the lesson really used the ticket, there is always a status 1 row for it.
+>
+> 4. Zipan 13593 / 15023
+> The same ticket has an active result 1 row and an active result 0 row for the same lesson, so the batch counts it twice. In Noel san’s code check (REPORT-01 G-56), the Zipan code has no check before adding a row and doesn’t invalidate drafts. That would explain both cases, whichever row was created first (13593: taught row first; 15023: draft first). The Zipan code checked is from the 2025-10-16 fetch, so we’ll confirm on the current Zipan code.
+>
+> 5. Fix
+> • Counting each ticket once (Noel san’s fix 2, REPORT-00 §11.4) fixes case 2 and case 3, and also a status 0 row next to a status 1 row.
+> • Adding e.status = 1 to the same change also stops counting a ticket whose only row is status 0 (reverted, then cancelled). You confirmed this isn’t in prod, so it’s low priority, but it adds almost no effort to fix 2.
+> • Removing result 0 isn’t needed for the prod cases. The side effect: a lesson that only has a draft row (Draft saved, never submitted) would stop counting. If that draft is submitted after the month closes, next month’s carried-over drops by one without the lesson ever showing as taken. The REPORT-00 §11.6 query shows how many tickets this affects.
+>
+> Proposal: count each ticket once and add e.status = 1 in the same change. Please let us know whether draft-only (result 0) lessons should still count; running the §11.6 query on Bizmates and Zipan would help decide. I’ll align with @Noel san on the change.
+>
+> Thank you.
+
+## 11. Kuroda-san, 2026-12-09 2:18 PM (decisions on fix 2; Redmine #11810)
+
+Added 2026-12-09.
+
+> @Noel san
+> I confirmed, thanks.
+> I’ll ask Accounting about the three decisions (the ASCI-29 row, correcting Jun-Nov, and one ticket = one lesson) and share their answers.
+>
+> About Redmine #11810: that was an investigation request from Miyachi san to DevOps, not to Accounting.
+> It was closed without an Accounting decision, so I’m asking them about the “one ticket = one lesson” rule now.
+>
+> For fix 2, I’ll reply to Throy san: count each ticket once and add e.status = 1, keep result 0, and if one ticket’s lessons fall in two different months, count it in the month of the first lesson.
+> Please align with him on the design.
+
+## 12. Kuroda-san, 2026-12-09 2:53 PM (May check: three more Bizmates charges)
+
+Added 2026-12-09.
+
+> @Noel san
+> I extended the prod check to May (the May CSV was created on 6/18 in the new format).
+> Three more Bizmates charges show expire-then-re-expire:
+> 3064794, 3064745, 3065690 (product 29): May expired 15, then June carried 15 and expired 15 again, 14,850 JPY each.
+>
+> Could you check:
+>
+> Is this ASC-301 (end_date on June 1-2, June batch ran on 7/3 before the 7/13 fix), or the ASCI-29 mechanism?
+> Were these corrected afterwards, or are they still as booked?
+>
+>
+> Also, Zipan 12658's extra count is in May (lessons 5/22 and 5/25), not June.
+> I’m still checking months before May, so the totals may change.
+
+## 13. Throy-san, 2026-12-09 3:23 PM (Metabase checks for ASCI-31 / ASCI-33)
+
+Added 2026-12-09.
+
+> Hi @Hayato Kuroda san cc: @Noel san @Roi Patrick Florentino san @Glenn san
+>
+> Noted on fix 2: count each ticket once, add e.status = 1, keep result 0, and count a ticket in the month of its first lesson.
+>
+> To help your check of the months before May, we ran queries on Metabase (Bizmates and Zipan) for the ASCI-31 and ASCI-33 charges that were not verified yet.
+> Correction to my earlier message: the status 0 pattern does exist in the data, so adding e.status = 1 is needed.
+>
+> Why we ran these queries
+> • ASCI-33: 3 of the 5 Zipan charges (11569, 12114, 12997) were only counted from the CSV. We needed the lesson data to find the cause.
+> • REPORT-00 listed two possible causes for ASCI-33 that need data: extra evaluation rows on one ticket, or duplicate student_product rows for one charge. We checked both.
+> • ASCI-31: we checked whether the status 0 rows on Glenn san’s Bizmates tickets actually exist.
+>
+> Queries we ran
+>
+> Zipan: every evaluation row on the tickets of 11569, 12114 and 12997, with the number of rows the batch counts per ticket.
+> Zipan: the number of main student_product rows per charge (duplicate check).
+> Zipan: the rows the batch stored in log_monthly_rate_calculation for these charges.
+> Bizmates: every evaluation row on Glenn san’s ASCI-31 tickets (65146380, 67354992, 71089223).
+>
+>
+> Results: ASCI-33 (Zipan), all 5 charges confirmed
+> • 11569 (Jan): 10 tickets, 11 counted. Ticket 100510 was used for two taught lessons (eval 36504 on 1/29, eval 36650 on 1/31).
+> • 12114 (Jan): 5 tickets, 6 counted. Ticket 104167, same booking at 1/23: eval 36042 is a reverted no-show (status 0), eval 36045 is a new no-show (status 1).
+> • 12997 (May): 5 tickets, 7 counted. Ticket 111395, same booking at 5/9: eval 41934 is taught, evals 41935 and 41936 are drafts saved 1 minute later. Over-amount is 5,500 JPY (2 tickets at 2,750), not 7,700. This one is in May, so it should also show in your May check.
+> • 13593 and 12658: already in your list.
+> • No charge has duplicate student_product rows, so that cause is ruled out.
+>
+> Results: ASCI-31 (Bizmates), status 0 rows exist
+> • 2784950 (Jan), ticket 65146380: reverted no-show (status 0) + taught (status 1).
+> • 2889463 (Feb), ticket 67354992: reverted taught (status 0) + emergency + taught (status 1).
+> • 3073269 (Jun), ticket 71089223: reverted taught (status 0) + emergency + taught (status 1). This is in June, 16 counted on a 15-ticket plan. Could you check if it came up in your Jun–Nov check?
+> • Zipan 12114 above has the same pattern.
+>
+> Other findings
+> • On 12997 and 13593, the draft rows were saved after the taught row. This fits the Zipan code having no check before adding a row.
+> • With your fix 2 design (count each ticket once + e.status = 1), every case in ASCI-31 and ASCI-33 is fixed.
+>
+> Thank you :bow:
+
+## 14. Kuroda-san, 2026-12-09 3:29 PM (12997 confirmed; 3073269 not over-recognized)
+
+Added 2026-12-09.
+
+> Thank you @Throy san
+> 12997: Confirmed. Your data (ticket 111395, 1 taught + 2 drafts) matches the May CSV (carried 4, taken 6 on a 5-ticket plan).
+> The over-amount is 5,500 JPY. I have updated my total.
+>
+> 3073269: It did not come up as over-recognized in the production CSVs.
+>
+> 202605: total 15, taken 8, remaining 7, paid_price 7,920
+> 202606: carried 7, taken 7, remaining 0, paid_price 6,930
+>
+>
+> So the CSVs count 15 in total, and the recognized amount is 14,850 JPY (the plan price).
+>
+> Could you share the lesson dates of the 16 counted rows by month?
+> I want to know whether the extra row is outside the months the batch counted, or was added or changed after the June batch ran (7/3).
+>
+> Either way, fix 2 covers this pattern, so no change to the design.
+> Thanks.
+
+## 15. Thread, 2026-12-09 4:48–5:12 PM (release the ASCI fixes next week?)
+
+Added 2026-12-09. Kuroda-san's question and the replies, as pasted by the Lead.
+
+> Hayato Kuroda  [4:48 PM]
+> @Noel san @Roi Patrick Florentino san cc: @Glenn
+> Let me confirm, if we postpone ASCH release in Jan then prioritize ASCI bugs, could we release them next week?
+>
+> Since ASCH can be release by the end of 2027 Jan, if biz team approves it, I think we should fix them first.
+>
+> Noel  [4:52 PM]
+> Good day @Hayato Kuroda san
+> for ASCH we don’t anything yet,
+> if there are bugs found by @Glenn san during his test, then yes we should push it back to worked on these new issues
+>
+> as for ASCH release, as mentioned before, it was all testing base on code tracking by Kiro. so if there is on code changes, then there nothing to work on that and we just need to make sure that all existing and new testcases passed
+> [4:52 PM]Thank you
+>
+> Roi Patrick Florentino  [4:55 PM]
+> Good afternoon @Hayato Kuroda san.
+> There a chance that we can release them by next week (ASCI bugs).
+> The only risk I can think of is even if Devs are able to fix the bugs is the testing on the QA’s side.
+> If minimal testing is needed for all the bugs and no DB changes are needed prior to testing, then we can release, however,
+> if there are some preparations needed for the development environment is needed then we might need to re asses the inclusion of these bugs in the 17th release.
+>
+> @Noel san, @Glenn san, please provide your input on the items below
+>
+> For the testing once devs fixed the bugs (@Glenn san), will this be a quick test or a lengthy one.
+> Do we need to prepare anything (data) on the dev server prior testing.
+> The fixes (@Noel san), if allocated for 3 devs in which I believe some items have a common fix, can ba done as early as possible since it is only a few days away from Dec 17th.
+>
+>
+> Thank You.
+>
+> Glenn  [5:06 PM]
+> For this one @Roi Patrick Florentino san cc @Hayato Kurodasan @Noelsan, the test will be moderately quick but not too quick so long as the target student and lesson data will meet the expected results and also check the related data
+>
+> Hayato Kuroda  [5:09 PM]
+> Kindly estimate @Glenn san
+> If the implementation & testing can be done by 12/21, I’ll confirm if we can release it at 12/21 at latest to business side.
+> Since 12/21 the day of code freeze
+>
+> cc: @Roi Patrick Florentino @Noel
+>
+> Roi Patrick Florentino  [5:12 PM]
+> Got it @Glenn san.
+> I can confirm with Soli-san if they will allow us to release on the day of the code freeze @Hayato Kuroda san.
+> Thank you.
+
+## 16. Kuroda-san 5:05 PM and Throy-san 5:26 PM (3073269 June row updated on 7/3)
+
+Added 2026-12-09.
+
+> Hayato Kuroda  [5:05 PM]
+> @Throy san
+> Thanks you.
+> No impact on the reported numbers: with fix 2, June counts 7 tickets, which matches the booked June row (7 taken, 6,930 JPY). So 3073269 stays at 0 impact.
+>
+> One hint for your check: the booked June row (log_monthly_rate_calculation) was created at 2026-07-03 00:02:00 and updated at 00:10:29. It may be worth checking what updated it.
+>
+> Please share what you find.
+> Since today’s data gives 8 but the booked row shows 7, so I will confirm the final amounts by re-running the fixed batch for May-Nov.
+>
+> Throy  [5:26 PM]
+> Hi @Hayato Kuroda san cc: @Noel san
+>
+> Thank you very much for the hint. We checked what updated the June row of 3073269.
+>
+> What we found
+> • The batch computed 8. The June Pre row (created 7/1 06:04) shows taken 8 and 7,920 JPY. The evaluation data has not changed since 6/9, so the Final batch on 7/3 would have computed the same.
+> • The Final June row (id 4221) was created at 7/3 00:02 and updated at 00:10:29 to taken 7 and 6,930 JPY. The batch code at that time only inserts rows and has no update step, so this change was made outside the batch.
+> • It was not the only one. On 7/3, 9 Bizmates rows were updated one by one between 00:10 and 00:16, and 2 Zipan rows at 00:22. All are June rows created by the 00:02 run, and the timing looks like manual edits.
+>
+> Points to note
+> • So the booked 7 for 3073269 is a manual correction of the batch’s 8, which fix 2 would now produce directly.
+> • Since you plan to re-run the fixed batch for May–Nov, these 11 manually corrected rows should be checked so the re-run gives the same or the intended result. We will compare them with the Pre values and share what was changed.
+> • @Noel san, do you know if a manual correction was done on 7/3 around 00:10–00:23 (for example, for the premature expiry issue before ASC-311 was deployed on 7/13)?
+>
+> Thank you very much :bow:

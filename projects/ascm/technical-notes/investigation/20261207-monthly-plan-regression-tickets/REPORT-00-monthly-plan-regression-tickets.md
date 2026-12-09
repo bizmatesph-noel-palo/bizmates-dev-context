@@ -12,7 +12,7 @@
 
 No code, ticket, DB or config was changed.
 
-**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded. (i) Added §11.6 (result 0 vs ticket-once) and §11.7 (result 0 checked in ls-db, bizmates.jp, MBTI_backend and Zipan); summarized in §1 item 8. **Grounding:** see `REPORT-01-code-grounding.md` (12-09) for a claim-by-claim code check and the corrections still to apply here (§3 history rows, §2 `OrderedMonths`, §6 Zipan carry-over).
+**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded. (i) Added §11.6 (result 0 vs ticket-once) and §11.7 (result 0 checked in ls-db, bizmates.jp, MBTI_backend and Zipan); summarized in §1 item 8. (j) Zipan recheck on a fresh clone (`cd983adb`): Zipan has an insert check, but a draft does not trigger it; §1 item 8 and §11.7 corrected. (k) Added §12: afternoon thread (fix 2 design, Redmine #11810 correction, May cases 3064794 / 3064745 / 3065690 and the 7/23 merge, 12658 in May, Throy-san's Metabase results, 3073269). **Grounding:** see `REPORT-01-code-grounding.md` (12-09) for a claim-by-claim code check and the corrections still to apply here (§3 history rows, §2 `OrderedMonths`, §6 Zipan carry-over).
 
 ## 0. Scope and sources
 
@@ -49,7 +49,7 @@ Limits of this check:
 8. **Production check and result 0 (added 2026-12-09, §11).** Kuroda-san's prod check found 7 over-recognized charges, 29,128 JPY (Jun–Nov): 2 of the ASCI-29 pattern, 3 with two taught lessons on one ticket, 2 with a draft (result 0) and a taught row for the same lesson. ASCI-30 and the ASCI-31 status 0 pattern were not found in prod. Counting each ticket once fixes the last two groups (§11.4).
    - **Result 0 is a draft in every code base** (§11.7): the ls-db column comment `0=仮保存`, and `RESULT_LESSON_PENDING = 0` in bizmates.jp, MBTI_backend and Zipan. The MBTI_backend student portal does not count drafts as evaluated lessons; the batch does.
    - **Bizmates** updates the draft row to taught on Save, blocks a second active row for the same lesson before inserting, and sets drafts to status 0 on cancel, emergency and no-show.
-   - **Zipan** has the same update path but no check before the insert and no draft invalidation. That fits the two draft + taught cases (both Zipan). Consistent with the code, not proven; Zipan refs are from the 2025-10-16 fetch.
+   - **Zipan** (rechecked 12-09 on a fresh clone, `origin/deployment/production` `cd983adb` (2026-12-02; fresh clone 2026-12-09)) has the same update path and a check before the insert, but the check reads only the latest active row for the booking and blocks only when its result is non-zero (`!empty($evaluation_info['result'])`). An existing draft (result 0) does **not** block a second row. That fits charge 15023 (draft created before the taught row). It does not explain 13593 (taught row created first). **Corrected 12-09:** the earlier text said Zipan had no check before the insert; that was wrong (my search looked for the Bizmates wording only).
 
 ## 2. Code path common to all tickets
 
@@ -89,7 +89,7 @@ The `0227a737` diff (ASC-164, "changed query based on ASC-149") replaces `e.stat
 
 `projects/ascm/technical-notes/investigation/20260618-data-adjustments-2/DRAFT_TestCase036_Evaluation_Overcount.md` (draft titled **[ASC-302]**) analyzed **charge 3033180**, the ASCI-32 charge, in June. It found 4 of 15 tickets with several evaluation rows (70236137, 70236141 ×3, 70236148, 70236149), 16 taken on a 15-ticket plan, and 15,048 JPY booked against a 14,107 JPY charge. It named the same cause (`MonthlyUsage` counts each evaluation row). Its status: "On hold — not ASC project scope. Miyachi-san creating Redmine ticket for Accounting team to clarify ticket consumption counting rules."
 
-**Updated 12-09 (REF-01 §4–§5):** on 2026-06-19 Miyachi-san wrote in `asc_internal` that "Noel-san does not need to fix 3033180 issue" and that "3033180 is the logic of consumption of ticket". He created **Redmine #11810** (https://redmine.bizmates.jp/issues/11810) the same day, to ask Accounting how to count it. Kuroda-san re-shared that thread on 2026-12-09. Accounting's answer on #11810 is **not known here**: Redmine was not read, and we have no access from this tool set. ASCI-31 and ASCI-32 depend on that answer.
+**Updated 12-09 (REF-01 §4–§5):** on 2026-06-19 Miyachi-san wrote in `asc_internal` that "Noel-san does not need to fix 3033180 issue" and that "3033180 is the logic of consumption of ticket". He created **Redmine #11810** (https://redmine.bizmates.jp/issues/11810) the same day, to ask Accounting how to count it. **Corrected 12-09 (§12.1):** per Kuroda-san, #11810 was an investigation request to DevOps, closed without an Accounting decision. Kuroda-san re-shared that thread on 2026-12-09. Accounting's answer on #11810 is **not known here**: Redmine was not read, and we have no access from this tool set. ASCI-31 and ASCI-32 depend on that answer.
 
 ## 4. ASCI-29 detail
 
@@ -392,7 +392,7 @@ The batch books `taken + expired` units per month (808-831), and `remaining_befo
 - on a plan that is **not** fully used, moves one ticket of revenue to an earlier month. The charge total stays correct, so it does not show as over-recognition.
 - on a **fully used** plan, adds one ticket above the charge price. This is what his list shows.
 
-Example, Zipan 12658: the double count is in **May** (ticket 109378, 5/22 and 5/25), but the excess shows in **June** (carried 8, taken 9). From his evaluation file: May has 7 counted rows on 6 tickets, June 9 rows on 9 tickets, so 16 counted on 15 tickets.
+Example, Zipan 12658: the double count is in **May** (ticket 109378, 5/22 and 5/25), but the excess shows in **June** (carried 8, taken 9). **Corrected 12-09 (§12.3):** the extra unit is booked in the May row (7 units for 6 lessons); June only makes it visible. From his evaluation file: May has 7 counted rows on 6 tickets, June 9 rows on 9 tickets, so 16 counted on 15 tickets.
 
 So the fix also changes the monthly split (not the totals) for charges with a double-counted ticket that were not fully used. How many there are is not known. His SQL can find them if the `charge_id IN (...)` filter is removed and `counted_on_ticket >= 2` is kept.
 
@@ -476,7 +476,7 @@ If this returns no rows, removing result 0 changes nothing beyond case 3, and ei
 | ls-db (`696779d`, 2026-11-05) | `2025_07_03_055626_create_trn_evaluation_table.php` lines 19-20, 47 | Column comment: `0=仮保存` (temporary save) / `1=レッスン終了` (lesson finished) / 2 no show / 3 absent / 10–12 cancel / 20, 22 emergency. `status`: `0=無効/1=有効` (0 invalid / 1 valid), default 1. The comment does not list 4 (absent sub) or 13 (system cancel), which the platform constants define |
 | bizmates.jp (`master` `5c711a412c`, 2026-09-09) | `fuel/app/classes/model/evaluationModel.php` lines 21-50 | `RESULT_LESSON_PENDING = 0` "仮保存状態、ドラフトボタンを押した時" (draft, Draft button pressed); `RESULT_LESSON_TAUGHT = 1` "評価保存" (evaluation saved). Negative codes are never written to the table (comment at 19-20) |
 | MBTI_backend (`main` `7f3f5574b`, 2026-11-18) | `src/app/Models/TrnEvaluation.php` lines 193-218 | Same constants as bizmates.jp |
-| Zipan (`origin/deployment/production` `42341b555`, 2025-10-16, last fetch) | `fuel/app/classes/model/evaluationModel.php` line 14 | Same `RESULT_LESSON_PENDING = 0` definition |
+| Zipan (`origin/deployment/production` `cd983adb` (2026-12-02; fresh clone 2026-12-09)) | `fuel/app/classes/model/evaluationModel.php` line 14 | Same `RESULT_LESSON_PENDING = 0` definition (also on the old ref `42341b555`) |
 
 **How a draft becomes taught (Bizmates).** `controller/api/evaluation.php` writes result 0 on Draft and result 1 on Save (line 130). Saving an existing draft **updates the same row** from 0 to 1 (877-894 → `updateEvaluation`). Before inserting a **new** row, `_evaluate()` refuses when the same student already has an active (status 1) draft or taught row on the same teacher time slot: "Cannot save a new evaluation! A draft or finalized evaluation already exists for this lesson" (603-622). So in Bizmates code, one lesson should have one row that moves from 0 to 1. This is a check before the insert, not a DB constraint (no unique key in the ls-db migration), so two requests at the same moment could in principle both pass it. Not verified.
 
@@ -484,12 +484,12 @@ If this returns no rows, removing result 0 changes nothing beyond case 3, and ei
 
 **How the platform treats drafts when counting lessons (MBTI_backend).** `countFixedEvaluationExceptFreeTicket` uses `result > 0 AND result < 10` with the comment "result=0(draft)は未評価扱いにする" ("treat result 0 (draft) as not yet evaluated") (`TrnEvaluation.php` 531-545). `StudentEvaluationService::countExceptFreeTicketByLessonDate` also uses `result > RESULT_LESSON_PENDING` (line 31). So the student portal does not count drafts as evaluated lessons. The batch does (`result IN (0, 1, 2, 3, 4)`).
 
-**Zipan differs (likely cause of case 3).** On Zipan `origin/deployment/production`, the Draft → Save update path is the same (`api/evaluation.php` 87, 686-694). But `git grep` finds **no** "previous evaluation already exists" check, **no** `getEvaluationListByTeacherTimeTable`, **no** `invalidateDraftEvaluations`, and no `EVALUATION_STATUS_*` constants in `fuel/app/classes`. Without the check before the insert, a second row for the same lesson can be inserted next to an active draft. That fits case 3 (Zipan 13593, 15023: result 0 and result 1, same ticket and time, both status 1). It is **consistent with, not proven by**, the code: which request created each row is not known. Limit: the Zipan remote refs are from the last fetch (2025-10-16) and were not refreshed.
+**Zipan differs (rechecked 12-09 on a fresh clone, `origin/deployment/production` `cd983adb` (2026-12-02; fresh clone 2026-12-09)).** The Draft → Save update path is the same (`api/evaluation.php` 89, 709). Zipan has no `invalidateDraftEvaluations` and no `EVALUATION_STATUS_*` constants in `fuel/app/classes`. Before inserting, `_evaluate()` calls `getEvaluationByStudentBook($student_book_id)` (evaluation.php 499) and refuses only `if(!empty($evaluation_info['result']) && $evaluation_info['result'] != RESULT_CANCELED_BY_TEACHER)` (500-506, message "This lesson's PEDA is already submitted."). The model query (evaluationModel.php 799-849) returns the latest row with `status = 1` for the booking (`ORDER BY id DESC LIMIT 1`); the call does not pass `$update = true`, so no `LOCK IN SHARE MODE`. In PHP `empty(0)` is true, so **an existing draft (result 0) does not block a new insert**. Against case 3: on **15023** the draft (50380) is older than the taught row (50386), which fits this gap. On **13593** the taught row (44610) is older than the draft (44611); the check should have blocked the draft, so this gap does not explain it (two requests at the same moment, or another write path, are possible; not verified). The check dates from `0f8967870` (2018-09-04) and is on the old ref `42341b555` too. **Corrected 12-09:** the earlier text said Zipan had no check before the insert; that was wrong, because the search used the Bizmates message text only.
 
 **What this means for the fix:**
 - Counting each ticket once (§11.4) removes the double count for case 3 without deciding the draft question.
 - Removing result 0 would match how the student portal counts lessons, but a lesson whose only row is a draft would stop counting (§11.6 query). In Bizmates that is a lesson the trainer saved as Draft and never finalized.
-- The Zipan platform could add the same check as Bizmates. That is a platform change, outside the ASC batch.
+- On the Zipan platform, the check could also block when an active draft exists (as Bizmates does) and draft rows could be invalidated on cancel / emergency / no-show. That is a platform change, outside the ASC batch.
 
 ### 11.8 Kuroda-san's estimate request (team Slack, 2026-12-09 12:30 PM; REF-01 §8)
 
@@ -509,3 +509,68 @@ Estimates for the business side (judgment, not yet reviewed with Throy-san / Cri
 | 1 + 2 in one change (shared DEV04 rerun and QA) | | about 4–5.5 days |
 
 Each estimate includes the SQL change in 4 places (Final / Pre × Bizmates / Zipan), a DEV04 rerun with a before/after diff, and QA. Not included: Accounting's decisions (ASCI-29 later-row display; correcting months already sent) and any platform-side change (Zipan insert check).
+
+**Reported total (12-09):** about **6 days** for fixes 1–3 in one change: the 5.5-day upper estimate for 1 + 2 plus a 0.5-day buffer, as Patrick-san suggested. Fix 3 is covered by fix 2. Excluded: correcting months already sent (Accounting's decision) and removing result 0 (Throy-san's check).
+
+## 12. Follow-up thread, 2026-12-09 afternoon (REF-01 §9–§14)
+
+### 12.1 Decisions recorded
+
+- **Fix 2 design (Kuroda-san 2:18 PM; Throy-san 3:23 PM noted it):** count each ticket once, add `e.status = 1`, **keep result 0**, and when one ticket's counted lessons fall in two months, count it in the month of the **first** lesson. This matches §11.4 (earliest lesson per ticket). Order to agree with Throy-san: apply `e.status = 1` in `EvaluationFilter` first, then keep the earliest remaining row per ticket. So a ticket with a reverted (status 0) row and a later status 1 row is counted in the status 1 row's month.
+- **Redmine #11810 (Kuroda-san 2:18 PM):** it was an investigation request from Miyachi-san **to DevOps**, not to Accounting, and it was closed without an Accounting decision. Kuroda-san is now asking Accounting about the "one ticket = one lesson" rule. **Corrects** §3a, §10.4 and §11.5 item 4, which said #11810 asked Accounting.
+- **Accounting (Kuroda-san asking):** the ASCI-29 later-row display, correcting Jun–Nov, and "one ticket = one lesson".
+- **Estimate:** unchanged at about 6 days. `e.status = 1` is a one-condition change in the same filter (line 380). The extra QA cases (status 0 pairs, two-month tickets) fit inside the QA part.
+
+### 12.2 New May cases: Bizmates 3064794, 3064745, 3065690 (Kuroda-san 2:53 PM)
+
+His data: product 29, May expired 15, then June carried 15 and expired 15 again, 14,850 JPY each.
+
+**Q1. ASC-301 or the ASCI-29 mechanism?** From the code, it is the **lookahead (premature) expiry** that ASC-301 and then ASC-311 targeted, **plus the same carry-over gap as ASCI-29**. It is not the ASCI-29 trigger.
+- The ASCI-29 trigger is `is_last_charge_in_order` (731-736). It fires only from the charge's **end month** onward (`end month <= month_start`), so for a charge ending in June it cannot expire in May.
+- The May expiry fits the lookahead branch of `is_ticket_expiry_month` (current 688-697): `end_date > LAST_DAY(May)` and `end_date <= LAST_DAY(May) + 2 DAY` (June 1 or 2), with no later charge for the same student, product and order. That is Kuroda-san's "end_date on June 1-2" case. It sets `expired = remaining_before` = 15 in May.
+- June then carries `LAG(remaining_before)` = 15 (766-772), because `remaining_before` does not subtract expiry (620-626). June is the charge's end month, so expiry fires again. This is the same gap as ASCI-29 (Rule C, §1).
+- Needs data to confirm: `trn_charge.end_date` and `order_no` of the three charges, and that no later charge exists.
+
+**Which code ran (from `origin/main` first-parent merges; assumes `main` = production):**
+
+| Merge to `main` | Date (JST) | Contains |
+|---|---|---|
+| `e47476ef` | 2026-06-18 17:29 | Code before ASC-301 |
+| `3a191e66` | 2026-07-23 12:12 | ASC-301 (`1d9cb1d1`, 06-19) **and** ASC-311 (`bc13dc68`, 07-13) |
+
+- ASC-301 added an `om.rn = om.total_rows` gate to the lookahead branch. ASC-311 removed that gate again and added `correctPrematureExpiry()` (256-292) instead (`git log -S"FIX ASC-301: Only fire on the last row"`: added `1d9cb1d1`, removed `bc13dc68`). So the ASC-301 gate never ran on `main` in that form.
+- The May CSV (6/18) and the June batch (7/3) both ran **before 7/23**, so with neither fix. The fix date that matters is the **7/23 merge**, not the 7/13 commit. Actual deploy dates were not checked (only merges).
+
+**Q2. Were they corrected afterwards?** Not by the batch:
+- `correctPrematureExpiry` changes only rows of the run's own `target_ym` (`->where('m.target_ym', '=', $targetYm)`, 269; "will not affect historical data", 250-251). A June or later run does not touch May rows.
+- `execute()` only inserts (§0). So the May rows stay as booked unless the May batch was rerun on code from 7/23 or later, or the data was fixed by hand.
+- Whether either happened is **data**: `log_monthly_rate_calculation` rows for `target_ym = '202605'` and these charge IDs (count and `created_at`), and the batch log line `[POST-FIX ASC-311]` for 202605.
+- These three charges do not appear in the June data-adjustment reports in this repo (`20260608-data-adjustments`, `20260618-data-adjustments-2`).
+
+**Does the current code still produce it?** For runs after 7/23: the month with the lookahead expiry is corrected after insert (remaining restored, expired 0, price = taken units), and the next month expires the carried tickets once. So new runs should not repeat this pattern. It is a pre-7/23 data issue, like the months already sent for ASCI-29.
+
+**Does fix 1 cover it?** No. Fix 1 is keyed on `is_last_charge_in_order` (order charges, after the end month). The lookahead case is already handled for new runs by ASC-311. Correcting the May rows is part of Accounting's "correct past months" decision.
+
+### 12.3 Zipan 12658: the extra count is in May (Kuroda-san 2:53 PM)
+
+Kuroda-san is right. The double-counted ticket 109378 has taught lessons on 5/22 and 5/25. May counted 7 rows on 6 tickets, so the **May row booked 7 units for 6 lessons**: the extra 2,090 JPY is in May. June (carried 8, taken 9) books 9 units for 9 real lessons, which is correct. It only makes the excess visible (taken > carried). **Corrects** §11.2, which said the excess "shows in June", and the June attribution of 12658 in Kuroda-san's first Jun–Nov total.
+
+### 12.4 Throy-san's Metabase results (3:23 PM) and Kuroda-san's reply (3:29 PM)
+
+| Charge | Pattern (Throy-san's data) | Fixed by fix 2? |
+|---|---|---|
+| Zipan 11569 (Jan) | Ticket 100510: two taught lessons (1/29, 1/31) | Yes, ticket-once |
+| Zipan 12114 (Jan) | Ticket 104167: reverted no-show (status 0) + new no-show (status 1), same booking | Yes, ticket-once or `status = 1` |
+| Zipan 12997 (May) | Ticket 111395: taught + two drafts saved 1 minute later; over 5,500 JPY (2 × 2,750) | Yes, ticket-once |
+| Bizmates 2784950 (Jan) | Reverted no-show (status 0) + taught (status 1) | Yes |
+| Bizmates 2889463 (Feb) | Reverted taught (status 0) + emergency + taught (status 1) | Yes |
+| Bizmates 3073269 (Jun) | Reverted taught (status 0) + emergency + taught (status 1); 16 counted now | Yes (design); see below |
+| All 5 ASCI-33 charges | No duplicate `trn_student_product` rows | Cause ruled out (data) |
+
+Code notes:
+- **"Status 0 exists, so `e.status = 1` is needed."** Every status 0 case above has a status 1 row on the same ticket, so ticket-once alone already counts them once. `e.status = 1` is needed only for a ticket whose **only** counted rows are status 0. Adding it is still agreed (12.1) and costs almost nothing.
+- **"Drafts saved after the taught row fit Zipan having no check."** This uses REPORT-01 G-56 from **before** the 12-09 recheck. On the current Zipan code (`cd983adb`), a draft **after** a final save is blocked on both paths in `api/evaluation.php`: the insert path refuses when the latest active row's result is non-zero (499-506), and the update path refuses a draft after the final save (660-667, comment "確定後のDraft", "draft after final save"; present since `0f8967870`, 2018). The other insert paths write only teacher cancel (`api/student.php`, 11), no-show (`api/trainer.php`, 2) or an admin-chosen result (`api/admin.php`). `evaluation.php` and `evaluationModel.php` last changed on 2026-01-28, before these lessons. So **the code we read does not explain** a draft saved after the taught row (12997, 13593). It needs the rows' `created_at` / `updated_at`, the request logs, or another write path not yet found. 15023 (draft first) still fits the gap: a draft does not block a new row.
+- **12997 history:** this charge was already in the June analysis (`20260618-data-adjustments-2/REPORT_01_Detailed_Analysis.md`, Category B "Over-count", "Pending — scope TBD"), together with 3033180.
+
+**3073269 (Kuroda-san 3:29 PM):** the production CSVs count 15 (May taken 8, June taken 7; 7,920 + 6,930 = 14,850 JPY = plan price), while Throy-san's query counts 16 rows now. From the code, either is possible: (a) one row's lesson falls outside the window or per-month bounds of the runs that produced May and June (window 388-389; per-month bound 491-495), or (b) a row was added or changed (revert, emergency) after the June batch ran (7/3). The batch reads `trn_evaluation` as it is at run time. Code cannot tell which. It needs the lesson dates and the `created_at` / `updated_at` of the evaluation rows (Kuroda-san asked Throy-san). Either way fix 2 covers it, as Kuroda-san says.
+

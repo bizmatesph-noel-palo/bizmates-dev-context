@@ -22,7 +22,7 @@ REPORT-00 stays the initial report. This report checks each code claim in it aga
 | ls-database-migrations | `HEAD` `696779d` (2026-11-05) | `trn_evaluation`, `log_monthly_rate_calculation` migrations |
 | bizmates.jp | `master` `5c711a412c` (2026-09-09), working tree | Evaluation model and controllers |
 | MBTI_backend | `main` `7f3f5574b` (2026-11-18), working tree | `TrnEvaluation` model and services |
-| zipan | `origin/deployment/production` `42341b555` (2025-10-16) | **Last fetch date; not refreshed.** May be behind production |
+| zipan | `origin/deployment/production` `cd983adb` (2026-12-02; fresh clone 2026-12-09) | Recloned by the Lead on 2026-12-09. The first check (before the reclone) used `42341b555` (commit of 2025-10-16; that copy was last fetched 2025-10-20) |
 
 Method: `git show origin/main:<file>` then `sed -n` for line text; `git log -S` (pickaxe) and `git show <commit>` for history; `git diff --stat` for branches; `git grep` on the Zipan production ref; `grep` on working trees. Every row below was read from this output on 2026-12-09.
 
@@ -36,7 +36,8 @@ Corrections:
 1. **History, per-month upper bound (G-26).** Introduced by `d7b44a2b` (ASC-261, 2026-05-29), not ASC-287. `76832faa` (ASC-286/287, 2026-06-09) then changed the target-month bound from `+2 DAY` to `+1 DAY`. That change is why the ASC-157 comment is stale.
 2. **History, lookahead expiry (G-27).** First added by `7c206c10` (ASC-246, 2026-05-20), not `ad8e1022`. `ad8e1022` reworked it.
 3. **Zipan carry-over (G-45).** Zipan computes carry-over in a Zipan-only CTE, `AllMonthsWithCarryover` (1253-1288), with the same `LAG(remaining_before)` as Bizmates. REPORT-00 does not mention this CTE. It supports §6's note that the ASCI-29 mechanism can occur on Zipan.
-4. Already corrected inside REPORT-00 on 12-09, confirmed here: case 2906231 volume 8, not 7 (G-20); case 2782285 has an order number (G-21); `correctPrematureExpiry` date filter at line 270, not 266 (G-19); Pre file checked, not assumed (G-03).
+4. **Zipan insert check (G-56).** REPORT-00 said Zipan has no check before the insert. It does (since 2018), but a draft (result 0) does not trigger it. Rechecked on a fresh clone (`cd983adb`, 2026-12-02). REPORT-00 §1 item 8 and §11.7 updated.
+5. Already corrected inside REPORT-00 on 12-09, confirmed here: case 2906231 volume 8, not 7 (G-20); case 2782285 has an order number (G-21); `correctPrematureExpiry` date filter at line 270, not 266 (G-19); Pre file checked, not assumed (G-03).
 
 ## 2. Grounding register
 
@@ -134,7 +135,7 @@ Corrections:
 | G-53 | bizmates.jp: Draft writes 0, Save writes 1; Save on a draft updates the same row; a check blocks a second active draft / taught row before insert | `api/evaluation.php` 130; 877 (draft → taught branch) then `updateEvaluation`; 603-622 check on `getEvaluationListByTeacherTimeTable` with the "A draft or finalized evaluation already exists" message | Verified. The check is app code, not a DB constraint (ls-db has no unique key). A race between two requests is possible in principle; not verified |
 | G-54 | bizmates.jp: drafts set to status 0 on emergency / no-show / cancel | Callers: `api/admin.php` 259 (`_emergency`), `api/trainer.php` 1787 (`_noshow`), `api/student.php` 2051 and 2139 (`_cancel`) | Verified |
 | G-55 | MBTI_backend: same constants; portal counts `result > 0` only | `TrnEvaluation.php` 193-218; `countFixedEvaluationExceptFreeTicket` 531-545 ("result=0(draft)は未評価扱いにする"); `StudentEvaluationService.php` 31; `invalidateDraftEvaluations` 804-809, called from `GraphQL/Mutations/Student/LessonCancel.php` 234 | Verified |
-| G-56 | Zipan: same constant; same draft → taught update; no insert check; no draft invalidation | `git grep` on `origin/deployment/production`: `evaluationModel.php` 14; `api/evaluation.php` 87, 686-694; no match for "previous evaluation already exists", `getEvaluationListByTeacherTimeTable`, `invalidateDraftEvaluations`, or `EVALUATION_STATUS_*` in `fuel/app/classes` | Verified for the 2025-10-16 ref. That this causes case 3 is **Not code** |
+| G-56 | Zipan: same constant; same draft → taught update; no draft invalidation; insert check | Fresh clone, `cd983adb`: `evaluationModel.php` 14-15; `api/evaluation.php` 89, 709; no `invalidateDraftEvaluations` or `EVALUATION_STATUS_*` in `fuel/app/classes`. Insert check at evaluation.php 499-506: refuses only when the latest active row's result is non-empty and not 11; model 799-849 (`status = 1`, `ORDER BY id DESC LIMIT 1`, no lock). Same check on `42341b555`; added in `0f8967870` (2018-09-04) | **Corrected:** REPORT-00 first said "no check before the insert". There is a check, but a draft (result 0) does not trigger it. Fits 15023 (draft older), not 13593 (taught older). Cause of case 3 is **Not code** |
 
 ## 3. Corrections to carry into REPORT-00 (or the next revision)
 
@@ -158,6 +159,43 @@ These claims in REPORT-00 rest on data, the PM, or people. They are labeled in R
 | ASCI-30 not in prod (likely DEV04 test data); ASCI-31 status 0 pattern not in prod | Kuroda-san (12-09) | Prod query on Zipan / Bizmates |
 | Why status 0 and result 0 were added in ASC-149 | Not in commits (G-23) | Mark-san / Throy-san |
 | Accounting's rule for counting ticket use | Redmine #11810 (Miyachi-san, 2026-06-19) | Read #11810 (no access here) |
-| Case 3 rows come from the missing Zipan insert check | Fits G-56 | Zipan request logs / created_at of the two rows; current Zipan production code (refs are from 2025-10-16) |
+| Case 3 rows come from the Zipan insert check not counting drafts | Fits 15023 (G-56); does not explain 13593 | `created_at` of the two rows and Zipan request logs for both charges |
 | How many tickets have only a draft row | REPORT-00 §11.6 query | Run it on Bizmates and Zipan |
 | Effort estimates (§10.2, §11.4) | Judgment, not grounding | Review with Throy-san / Cristoff-san |
+
+## 5. Throy-san's findings (Slack 2026-12-09 1:47 PM; REF-01 §10) checked against the code
+
+| Point | Claim | Evidence | Verdict |
+|---|---|---|---|
+| 1 | Before ASC-164 the query built rows from evaluations; the final query builds rows from tickets (`TicketMonths`) with a LEFT JOIN to evaluations | `0227a737^` has no `TicketMonths` (0 matches) and reads `FROM trn_evaluation e`; `0227a737` adds `FROM TicketMonths tm` (157, 190) and `LEFT JOIN EvaluationFilter ef` (194) | Verified |
+| 1 | Result 0 was first used for placeholder rows in development; ASC-149 dev04 evidence and QA cases have only result 1 / status 1 | ASC-149 ticket and dev04 evidence, not code | Not code (from Throy-san) |
+| 2 | Per-row counting existed before ASC-164, so case 2 is double-counted even with `status = 1 AND result IN (1,3)` | `0227a737^`: `e.status = 1`, `e.result IN (1,3)` (127-128) and `COUNT(*) AS lessons_taken` (157), one count per evaluation row | Verified |
+| 2 | Since ASC-164 the filter also accepts result 0 and status 0, which adds case 3 | G-23 | Verified |
+| 3 | Bizmates: the ticket is marked used only when the evaluation is submitted | bizmates.jp `api/evaluation.php`: `TICKET_STATUS_USED` set at 1080 ("チケットを消費する", consume the ticket, 1078) inside `if ($mode == self::MODE_SAVE)` (1042-1081); Draft does not reach it | Verified (Bizmates) |
+| 3 | Bizmates: the draft row is updated to result 1 on submit; a check blocks a second row while a draft exists | G-53 | Verified |
+| 3 | status 0 = reverted by admin, or a draft replaced by the final evaluation | Revert sets status 0 (G-34). Drafts are set to status 0 by `invalidateDraftEvaluations` on emergency / no-show / cancel (G-54). On a normal submit the draft row is **updated in place** to result 1, not replaced | Partly: "replaced by the final evaluation" fits no-show / emergency / cancel, not a normal taught submit |
+| 3 | When a lesson really used the ticket, there is always a status 1 row | Data claim | Not code |
+| 4 | Zipan has no check before adding a row, so both 13593 and 15023 are explained whichever row came first | Based on G-56 **before** the 12-09 recheck. Current code (`cd983adb`): there is a check (evaluation.php 499-506), but it blocks only a non-zero result, so a draft does not block a new row | **Corrected:** explains 15023 (draft first); for 13593 (taught first) the check should have blocked the draft, so it is not explained. "Doesn't invalidate drafts" is still correct |
+| 5 | Ticket-once fixes cases 2 and 3 and a status 0 row next to a status 1 row | REPORT-00 §11.4 / §11.6 | Verified |
+| 5 | Adding `e.status = 1` also stops counting a ticket whose only row is status 0 | Filter at 380; with ticket-once, a ticket with only status 0 rows would still count unless status is filtered | Verified (logic); effort "almost none" is judgment |
+| 5 | Removing result 0: a draft-only lesson stops counting; if submitted after the month closes, next month's carried-over drops by one without the lesson showing as taken | The run rebuilds earlier months inside the 3-month window (389) before filtering to the target month (865); carried = `LAG(remaining_before)` (766-772). A late submit lowers the rebuilt month N `remaining_before`, so month N+1 carried drops by one while the month N row already sent shows it as not taken | Verified (derived from code) |
+
+## 6. Afternoon thread (REF-01 §11–§14) checked against the code
+
+| ID | Claim | Evidence | Verdict |
+|---|---|---|---|
+| H-01 | The three May charges (3064794, 3064745, 3065690) are the lookahead case, not the ASCI-29 trigger | `is_last_charge_in_order` needs `end month <= month_start` (731-736), so a June-ending charge cannot fire it in May. Lookahead branch of `is_ticket_expiry_month`: `end_date > LAST_DAY(month)` and `<= LAST_DAY + 2 DAY`, no later charge (current 688-697) | Verified (code). The charges' `end_date` / `order_no` are **Not code** |
+| H-02 | June re-expires the same tickets | Carry = `LAG(remaining_before)` (766-772); `remaining_before` ignores expiry (620-626) | Verified |
+| H-03 | Production code at the May CSV (6/18) and June batch (7/3) had neither ASC-301 nor ASC-311 | `git log origin/main --merges --first-parent`: `e47476ef` 2026-06-18 17:29 +0900, then `3a191e66` 2026-07-23 12:12 +0900. `1d9cb1d1` first reached `main` through `3a191e66` (ASC-master merges `12bc19c6` 06-22, `6a858e60` 06-26); `bc13dc68` through `780736ea` 07-14 → `5c0dd983` 07-21 → `3a191e66` | Verified for `main` merges. Deploy dates and "`main` = production" are **Not code** |
+| H-04 | ASC-311 removed the ASC-301 gate | `git log -S"FIX ASC-301: Only fire on the last row"`: added `1d9cb1d1`, removed `bc13dc68`; current lookahead branch has no `om.rn = om.total_rows` | Verified |
+| H-05 | `correctPrematureExpiry` does not fix earlier months | Filter `m.target_ym = $targetYm` (269); docblock "Scoped to current target_ym only — will not affect historical data" (250-251) | Verified |
+| H-06 | Zipan 12658's extra unit is in May | Kuroda-san's / Throy-san's evaluation CSV: May 7 counted rows on 6 tickets; price = units × unit price (808-831) | Verified (data + formula) |
+| H-07 | Fix 2 order: `status = 1`, then earliest per ticket | Design decision; filter at 380 | Not code (design to agree) |
+| H-08 | Zipan blocks a draft saved after a final save | Current `cd983adb`: `api/evaluation.php` insert check 499-506 (blocks non-zero latest active result); update check 660-667 (`MODE_PRE && !empty($evaluation['result']) && empty($result)`, "確定後のDraft"); `git log -S'確定後のDraft'`: `0f8967870` (2018-09-04) | Verified |
+| H-09 | No other Zipan path inserts a draft | `EvaluationModel::insertEvaluation(` callers: `api/admin.php` 258 (`'result' => $result`), `api/evaluation.php` 576, `api/student.php` 1310 (`RESULT_CANCELED_BY_TEACHER`) and 1385, `api/trainer.php` 1820 (`RESULT_NO_SHOW`). `api/student.php` 1385 and the admin `$result` source were not read in full | Partly: no draft insert found; two callers not fully read |
+| H-10 | `evaluation.php` / `evaluationModel.php` unchanged since before the May–Jul lessons | Last commits on `origin/deployment/production`: `71a7a4338` 2026-01-28, `d521cb4b1` 2026-01-16, `01c9639a1` 2026-01-08 | Verified |
+| H-11 | Throy-san: drafts after the taught row (12997, 13593) fit "no check" | Contradicted by H-08 | **Corrected:** the code we read blocks it; cause **Not code** (needs row timestamps / request logs) |
+| H-12 | Throy-san: status 0 exists, so `e.status = 1` is needed | All listed status 0 tickets also have a status 1 row; ticket-once counts them once. `status = 1` matters only for status-0-only tickets | Partly: agreed in the design, but ticket-once already covers the listed cases |
+| H-13 | 3073269: CSV counts 15, query counts 16 | Batch reads `trn_evaluation` at run time; window 388-389; per-month bound 491-495 | Not code (needs lesson dates and row timestamps) |
+| H-14 | 12997 was known in June | `20260618-data-adjustments-2/REPORT_01_Detailed_Analysis.md` line 25 (Category B "Over-count (TBA)", 3033180 and 12997) and 204 onward | Verified (repo doc) |
+
