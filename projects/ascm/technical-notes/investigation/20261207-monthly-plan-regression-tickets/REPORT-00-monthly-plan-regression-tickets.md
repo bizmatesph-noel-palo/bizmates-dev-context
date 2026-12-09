@@ -1,6 +1,18 @@
 # REPORT-00: Monthly-plan regression tickets ASCI-29 to ASCI-33
 
-**Kiro-assisted code check.** Read-only. No code, ticket, DB or config was changed. Date of check: 2026-12-07.
+| | |
+|---|---|
+| **Document type** | Investigation report (read-only code check) |
+| **Date** | 2026-12-07 (code check); revised 2026-12-09 |
+| **Author** | Noel Palo, Lead Developer |
+| **Assisted by** | Kiro |
+| **Status** | Draft. Code findings checked against `origin/main`; data-dependent claims not verified (no DB access) |
+| **Audience** | Kuroda-san (PM), Patrick-san (SDM), Glenn-san (QA), dev team |
+| **Inputs** | JIRA ASCI-29…33 (Glenn-san, 12-07); Slack feedback from Kuroda-san 12-08 (`REF-01-Slack-Glenn-Kuroda-20261207-08.md`) |
+
+No code, ticket, DB or config was changed.
+
+**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded.
 
 ## 0. Scope and sources
 
@@ -15,8 +27,10 @@
 
 Limits of this check:
 - No database access. Every claim about specific charge IDs (2906231, 3055177, ...) is "consistent with" the code, not proven. Section 8 gives the SQL that proves or disproves each one.
-- JIRA tickets were not read. The brief's summaries were used.
-- `MonthlyRateCalculationPreLogic.php` was not re-read. The brief states it matches `MonthlyRateCalculationLogic.php`. Orphaned-charge and refund queries (line 1407 onward) were not read in detail and are not implicated in any ticket below.
+- Case data (charge IDs, dates, amounts) comes from Glenn-san's JIRA tickets ASCI-29…33. The full description was read for ASCI-29 only; the others use the ticket summaries logged in the task tracker on 12-07.
+- `MonthlyRateCalculationPreLogic.php` (`origin/main`, 1606 lines) was compared on 12-09: its `generateBizmatesQuery` is identical to the Final file's except one trailing space in a comment, and its `generateZipanQuery` is identical. It writes to `log_monthly_rate_calculation_pre` (Final: `log_monthly_rate_calculation`) and also runs `correctPrematureExpiry`. Line numbers in this report are for the Final file; the Pre file's are offset.
+- Orphaned-charge and refund queries (line 1407 onward) were not read in detail and are not implicated in any ticket below.
+- `execute()` (145-212) inserts rows and does not delete earlier rows for the same `target_ym`, and the table has no unique key on `(target_ym, charge_id)` (ls-db migration `2026_02_13_143512`). Whether reruns leave duplicate rows was not checked; the impact SQL in §10.3 takes the latest row per month, the §8 queries do not.
 
 ## 1. Summary answer
 
@@ -24,8 +38,8 @@ Limits of this check:
    - Rule A: the last charge of a B2B order expires all remaining tickets in the contract-end month (line 781, flag at 731-736).
    - Rule B: a row is kept whenever a lesson was taken in that month (line 539, "Always show months with lesson activity"). The ASC-267 expulsion (592-601) only removes rows with `lessons_taken = 0`.
    - Rule C: the carry-over is `LAG(remaining_before)` (766-772) and the price is `taken + remaining_before` units (808-831). Nothing remembers that the remaining tickets were already expired in month N.
-   - Result: a lesson on a ticket of the ended charge, dated after contract end, makes an N+1 row. That row carries the full remaining count, expires `volume - 1` again, and prices `1 + (volume - 1)` = the whole charge price a second time. This matches the reported rows (carried 7, taken 1, expired 6 implies volume 7; 8,778 JPY would be the full charge price, which needs the data check in 8.1).
-   - It is **not** a recent regression. The rule set was built between 2026-05-25 and 2026-07-13 (section 3). Whether a lesson should be allowed to consume an ended charge's ticket is a **product/platform policy question**, not an accounting-batch bug.
+   - Result: a lesson on a ticket of the ended charge, dated after contract end, makes an N+1 row. That row carries the count that month N already expired, expires it again (less the new lesson), and prices it again. For case 2906231 this fits volume 8 with one June lesson: July carried 7, taken 1, expired 6, 7 units = 8,778 JPY on top of June's 10,032 (Kuroda-san's 12-08 model; see §4.1 and §10). The volume and the June row need the data check in 8.1.
+   - It is **not** a recent regression. The rule set was built between 2026-05-25 and 2026-07-13 (section 3). **Updated 12-09:** Kuroda-san states that using old tickets within 60 days is the app spec, so the late lesson is expected and the double recognition is a batch rule gap. His cause analysis matches the code, and his fix works (§10).
 2. **ASCI-30 (Zipan, ended 2E charge re-billed in October): not provable from code alone.** The Zipan recursion cannot create an October row for a contract that ended 9/30 (line 1024-1025). The only paths that can are Branch A or Branch B of `TicketMonths` (968-1004). Branch B has no contract-end guard. Data is needed (8.2).
 3. **ASCI-31 (reverted evaluations counted): proven from code.** `EvaluationFilter` accepts `e.status IN (0, 1)` (line 380). `lessons_taken` is a `SUM` over one joined row per evaluation (486-506). A ticket with a status 0 revert row plus a status 1 row counts 2. This filter has been in the batch since 2026-04-15 (`0227a737`). The ticket's KT reference SQL (status = 1) differs from the batch.
 4. **ASCI-32 (one ticket, two taught lessons, 16 taken on a 15-ticket plan): proven mechanism, platform question.** The batch counts evaluation rows, not distinct tickets (same lines as ASCI-31). Whether the platform should let one ticket serve two taught lessons after an emergency (result 20) evaluation is a **platform/booking** question and could not be proven from `bizmates.jp` in this check.
@@ -65,6 +79,14 @@ Target month filter is applied last: `WHERE target_ym = ...` (865). Rows for mon
 
 `MonthlyRateCalculationLogic.php` last changed on main 2026-07-13 (`bc13dc68`). The last 15 commits touching it are all ASC-2xx/3xx.
 
+The `0227a737` diff (ASC-164, "changed query based on ASC-149") replaces `e.status = 1 AND e.result IN (1,3)` with `e.status IN (0,1) AND e.result IN (0,1,3)`. This matches Kuroda-san's 12-08 description. The commit message gives no reason for adding status 0 or result 0.
+
+## 3a. Earlier analysis of the same mechanism (June 2026)
+
+`projects/ascm/technical-notes/investigation/20260618-data-adjustments-2/DRAFT_TestCase036_Evaluation_Overcount.md` (draft titled **[ASC-302]**) analyzed **charge 3033180**, the ASCI-32 charge, in June. It found 4 of 15 tickets with several evaluation rows (70236137, 70236141 ×3, 70236148, 70236149), 16 taken on a 15-ticket plan, and 15,048 JPY booked against a 14,107 JPY charge. It named the same cause (`MonthlyUsage` counts each evaluation row). Its status: "On hold — not ASC project scope. Miyachi-san creating Redmine ticket for Accounting team to clarify ticket consumption counting rules."
+
+**Updated 12-09 (REF-01 §4–§5):** on 2026-06-19 Miyachi-san wrote in `asc_internal` that "Noel-san does not need to fix 3033180 issue" and that "3033180 is the logic of consumption of ticket". He created **Redmine #11810** (https://redmine.bizmates.jp/issues/11810) the same day, to ask Accounting how to count it. Kuroda-san re-shared that thread on 2026-12-09. Accounting's answer on #11810 is **not known here**: Redmine was not read, and we have no access from this tool set. ASCI-31 and ASCI-32 depend on that answer.
+
 ## 4. ASCI-29 detail
 
 ### 4.1 Trace for a B2B charge (order_no not null), contract 6/1 to 6/30, volume V, lesson 7/1 07:00
@@ -74,22 +96,26 @@ June run (target 202606):
 - `is_last_charge_in_order = 1` because `true_charge_id = max_true_charge_id` and `end_date` month (June) <= `month_start` (731-736).
 - `number_of_expired_lessons = remaining_before = V` (781-782). `paid_price = ROUND(price / V * (0 + V))` = full price (808-831).
 
-July run (target 202607), only if a July `TicketMonths` row exists. It exists when some ticket of the charge has `DATE(end_datetime) > 7/1` (recursion, line 461). The brief says tickets run past the contract end, but the ticket end values are **not provable from code** (8.1 query).
+July run (target 202607), only if a July `TicketMonths` row exists. It exists when some ticket of the charge has `DATE(end_datetime) > 7/1` (recursion, line 461). Kuroda-san (12-08) says old tickets stay usable for 60 days after the contract (app spec), and the ASC-267 code comment (587-591) mentions "the 60-day ticket window". The ticket end values for these charges are **not provable from code** (8.1 query).
 - `lessons_taken = 1` (lesson 7/1 >= `month_start` 7/1).
 - `FilteredUsage` keeps the row: `OR mu.lessons_taken > 0` (539). The ASC-267 expulsion at 592-601 requires `lessons_taken = 0`, so it does not fire. The ASC-211/234 expulsion at 567-586 has the same `lessons_taken = 0` condition.
 - `carried = LAG(remaining_before) = V` (766-772). Running sum: `remaining_before = V - 1`.
 - `is_last_charge_in_order = 1` again (end month June <= July, 734). `expired = V - 1` (781-782). `paid_price = ROUND(price / V * (1 + V - 1))` = full price again.
 
-Reported case 2906231 shows carried 7, taken 1, expired 6. That is exactly V = 7 with the trace above. Case 2785060 (carried 2, taken 1, expired 1, 2,640 JPY) fits V = 2. Both fit "price recognized twice". The charge `paid_price` equal to 8,778 and 2,640 is **not provable** without `trn_charge`.
+The trace above assumes no June lesson. With June lessons `t`, June `remaining_before = V - t` and July `carried = V - t`, `expired = V - t - 1`.
 
-### 4.2 Non-B2B variant (order_no NULL, e.g. B2C FLP, case 2782285)
+Reported case 2906231 shows July carried 7, taken 1, expired 6, 8,778 JPY. This fits V = 8 with one June lesson, as in Kuroda-san's 12-08 model (8,778 / 7 units = 1,254 JPY per ticket; June 1 + 7 = 8 units = 10,032 JPY). V = 7 with no June lesson also fits the counts, but then 8,778 JPY would be the full charge price. **Corrected 12-09:** the 12-07 text said "exactly V = 7". Case 2785060 (carried 2, taken 1, expired 1, 2,640 JPY) fits the same shape. Either way the July row recognizes the expired tickets a second time. V, the June row and `trn_charge.paid_price` are **not provable** without the 8.1 data.
+
+### 4.2 Charges without an order number (order_no NULL)
+
+**Corrected 12-09:** the 12-07 text gave case 2782285 as an example here. The ASCI-29 ticket gives 2782285 order 10026728; only the student's later B2B2C FLP charge has no order number. So all four ASCI-29 cases (orders 10022381, 10028411, 10026728, 10027048) follow the §4.1 last-charge path. The rest of this section applies only to charges with `order_no` NULL, which none of the reported cases are.
 - `lco.max_true_charge_id` is NULL (lco joins on `order_no`, 748-751, and the CTE only holds non-NULL orders, 717). `is_last_charge_in_order = 0`.
 - Expiry then depends on `is_last_charge_month = 1 AND charge_in_past = 1 AND max_ticket_end_datetime < LAST_DAY + 2 days` (785-786) or the lookahead flag (688-697).
-- Whether the N+1 row for 2782285 comes from this path or from the later B2B2C charge cannot be told from code. The brief says "later B2B2C FLP without order no". Needs 8.1.
+- Whether production has charges with no order number and the same double recognition is not known. The §10.3 query covers only charges with an order number. A no-order variant needs its own query.
 
 ### 4.3 Why it was not caught
 - ASC-266/267 (2026-05-29/30) and ASC-296/301/311 (June/July) all addressed *zero-activity* leakage or day-1/2 boundary shifts. ASC-267's own comment (587-591) says terminal charges "should not leak into subsequent months via the 60-day ticket window", but the guard only covers rows with no lessons.
-- ASC-311 (`correctPrematureExpiry`, 256-292) only touches rows where `c.end_date >= first day of next month` (line 266). The ASCI-29 charges ended before the next month, so it never applies.
+- ASC-311 (`correctPrematureExpiry`, 256-292) only touches rows where `c.end_date >= first day of next month` (line 270; corrected 12-09 from 266). The ASCI-29 charges ended before the next month, so it never applies.
 - Option A (not deployed) and Option B (FLP only) from ASC-211/266/267/287/311 do not cover a lesson after contract end on a non-FLP ticket.
 
 ### 4.4 Question: should a lesson after contract end consume the ended charge's ticket?
@@ -137,6 +163,7 @@ Zipan differences from Bizmates (`generateZipanQuery`):
 - Recursion stops at the contract end: `DATE_ADD(month_start, 1 MONTH) <= DATE(contract_end_date)` (1024-1025). A contract ending 9/30 cannot get an October row from recursion.
 - No ASC-266/267 expulsions. Only the ASC-232 rule (1107-1121): expel rows with `lessons_taken = 0`, `end_date < startDate` and no evaluation in the target month.
 - Extra flag `is_contract_expiry_month` (1203-1206) expires remaining in the contract end month with no successor test (1312-1321).
+- **Added 12-09:** the Zipan query also has `LastChargeWithinOrder` and `is_last_charge_in_order` (1213-1235), used in the expired, remaining and price columns (1310, 1326, 1349). The ASCI-29 mechanism (expiry in the end month, then a later row that carries and expires again) can therefore occur on Zipan if a later-month row exists. Glenn-san's ASCI-30 title calls it "same pattern as the Bizmates last-charge case". Whether the ASCI-30 rows come from this path still needs 8.2.
 - `EvaluationFilter` is identical (937-950), so ASCI-31/32 apply to Zipan.
 
 ASCI-30 candidates (cannot be proven from code):
@@ -148,7 +175,7 @@ ASCI-33 candidates:
 1. Evaluation-row multiplicity (as ASCI-31/32). Taken alone can exceed total. `GREATEST(..., 0)` at 1140-1146 hides it from `remaining`, so the displayed sum exceeds total.
 2. Two `trn_student_product` rows with `main_product = 1` for one charge. `MonthlyUsage` groups by `student_product_id` (1071-1077) but windows partition by charge (1127-1133, 1141-1145), so the charge would appear twice per month.
 3. Carry-over plus fresh expiry across months (as ASCI-29).
-Which one applies per charge needs 8.2 and 8.5. The brief marks ASCI-33 CSV-only and unverified, so it cannot be confirmed with code.
+Which one applies per charge needs 8.2 and 8.5. Glenn-san's ASCI-33 lists the cases as candidates, not yet verified (the Zipan DB is not in Metabase), so they cannot be confirmed with code.
 
 ## 7. Shared root causes
 
@@ -198,7 +225,7 @@ FROM log_monthly_rate_calculation
 GROUP BY charge_id
 HAVING SUM(number_of_expired_lessons) > MAX(total);
 ```
-(Join to `trn_charge.paid_price` and compare `booked` to it for the real size. Table name `log_monthly_rate_calculation` is taken from the batch's `$TABLE_NAME`; confirm the exact name in the file header before running.)
+(Join to `trn_charge.paid_price` and compare `booked` to it for the real size. Table name confirmed 12-09: `log_monthly_rate_calculation` (Final, line 125); the Pre batch writes `log_monthly_rate_calculation_pre`. For the ASCI-29 impact list use §10.3 instead.)
 
 ### 8.2 ASCI-30 and ASCI-33 (Zipan)
 Run the 8.1 queries on the Zipan database with charges 14333, 14334 (ASCI-30) and 12114, 11569, 13593, 12997, 12658 (ASCI-33). For ASCI-33 also:
@@ -234,8 +261,206 @@ Count months and charges affected by each pattern in 8.1 and 8.4 across the Fina
 ## 9. Conclusions and recommendations
 
 1. Treat ASCI-31 and ASCI-32 as one accounting defect (row multiplicity). Recommend Option B in section 5 (one row per ticket) after 8.3/8.4, because it also covers ASCI-33 candidate 1. Decide Option A only if 8.3 shows status 0 rows are always reverts.
-2. Treat ASCI-29 as a rule gap plus a policy question. Ask platform/product whether a lesson after contract end may use the ended charge's ticket. If yes, Accounting must say what revenue the late lesson carries, then implement section 4.5 Option A. If no, fix on the platform side (Option D) and keep the batch as is.
+2. Treat ASCI-29 as a batch rule gap. **Updated 12-09:** Kuroda-san states that using old tickets within 60 days after the contract is the app spec, so the platform question in 4.4 is answered by the PM (not checked in platform code), and Option D is out. His proposed fix (later months recognize 0) is a form of Option A with the late-lesson revenue set to 0. See §10.2.
 3. ASCI-30 and ASCI-33 need the data in 8.2 and 8.5 before any code decision. Do not change the Zipan query on the present evidence.
 4. Fix the stale comment at 382-387 together with any change, so readers know lessons on the 1st belong to the next month.
 5. These tickets are not caused by ASCA/ASCI, so they should not block those releases. This agrees with Glenn-san's note that none are show stoppers.
-6. Any change goes through both `MonthlyRateCalculationLogic.php` and `MonthlyRateCalculationPreLogic.php`, and in each file both the Bizmates and the Zipan query. The query text is duplicated (per the brief, the Pre file matches), so a fix in one place leaves the others unfixed.
+6. Any change goes through both `MonthlyRateCalculationLogic.php` and `MonthlyRateCalculationPreLogic.php`, and in each file both the Bizmates and the Zipan query. The query text is duplicated (Pre and Final checked identical on 12-09, §0), so a fix in one place leaves the others unfixed.
+
+## 10. Kuroda-san's feedback (Slack, 2026-12-08) — answers
+
+Source text: `REF-01-Slack-Glenn-Kuroda-20261207-08.md`. Code references are `origin/main` `06d44a09`, Final file, unless stated.
+
+### 10.1 ASCI-29 Q1: "Is this analysis correct?" — Yes, each point matches the code
+
+| Kuroda-san's point | Code | Result |
+|---|---|---|
+| `is_last_charge_in_order` is decided per (student, product, order_no) | `LastChargeWithinOrder` takes `MAX(true_charge_id)` grouped by `student_id, product_id, order_no`, only where `order_no IS NOT NULL` (710-718); joined on the same three keys (748-751) | Matches |
+| After renewal under a new order, the old charge is still the last of its order, so all remaining tickets expire in its end month | The flag is 1 when the charge is the max of its order and `end_date` month <= `month_start` (731-736); then `expired = remaining_before` (781-782). The code comment says this applies "regardless of whether the 60-day ticket validity window has ended or a new order follows" (704-708) | Matches. Note: because the condition is `<=`, the flag is also 1 in every **later** month, which is what lets the July row expire again |
+| Old tickets stay usable for 60 days (app spec) | Not checked in `bizmates.jp`. The ASC-267 comment (587-591) mentions "the 60-day ticket window" | Taken from the PM, not verified in platform code |
+| The ASC-267 filter does not remove the row because it only applies when `lessons_taken = 0` | `AND NOT (mu.lessons_taken = 0 AND ...)` (592-601); a row with a lesson is also kept by "Always show months with lesson activity" (539) | Matches |
+| `carried_over` uses `LAG(remaining_before)`, not the remaining after expiry | `LAG(g.remaining_before)` (766-772); `remaining_before` is volume minus running lessons taken and does not subtract expiry (620-626) | Matches |
+| Example numbers (V = 8, 1,254 JPY per ticket) | June: 1 + 7 = 8 units = 10,032. July: carried 7, taken 1, `remaining_before` 6, expired 6, price `ROUND(10,032 / 8 × (1 + 6))` = 8,778 (808-831) | Arithmetic matches the code and Glenn-san's July row. V = 8 and the June row are his estimate; confirm with 8.1 |
+
+One case the example does not show: for a charge with `is_available_refund = 1` and `has_new_contract_after_refund = 0`, the price uses lessons taken only (811-812), so the July row is billed for the lesson but not for the re-expired tickets.
+
+### 10.2 ASCI-29 Q2: "Does this fix work, and what's the effort?"
+
+**Yes, the fix works in principle.** The end-month row already books all remaining tickets for the last charge (781-782, price 816-817), so recognizing 0 in later months gives total = charge price, as in his example.
+
+Change outline (not implemented):
+1. In `GroupedWithOrderCheck`, add a flag with the same condition as `is_last_charge_in_order` but with `<` instead of `<=` on the month (that is, a month **after** the end month).
+2. In `FinalResult`, when that flag is 1: carried 0, expired 0, remaining 0, `paid_price` 0. Keep `lessons_taken` as is, or drop the row in the final `SELECT`. Which of the two is the Accounting decision Kuroda-san mentioned. Dropping the row in the final `SELECT` is safer than dropping it in `FilteredUsage`, because the row count feeds `total_rows` / `rn` (611-613, 644).
+3. Apply in four places: Final Bizmates, Final Zipan, Pre Bizmates, Pre Zipan. The Zipan query has the same flag (1213-1235). Whether to apply it to Zipan is a decision for Kuroda-san. ASCI-30 suggests the same pattern there, which 8.2 must confirm.
+
+Points to check during the change:
+- The fix assumes the end-month row exists and expired everything. `FilteredUsage` keeps the contract's end month (537), and `correctPrematureExpiry` only changes rows with `c.end_date` on or after the next month's 1st (270), so it does not undo this expiry. Confirm on data (8.1 and the 10.3 output).
+- It changes output only for months run after the deploy. Months already sent (Final rows, `log_sum_calculation`, journals) stay as they are unless rerun. How to correct past months is an Accounting decision. The 10.3 list gives the amounts.
+- Charges without an order number are not covered (4.2).
+
+**Effort (estimate, not yet reviewed with Throy-san / Cristoff-san):**
+
+| Part | Estimate |
+|---|---|
+| SQL change in 4 places + fix the stale ASC-157 comment | 0.5 day |
+| Verification: there are no automated tests on the query (tests cover only models, `MonthlyRateCalculationResource` and the plan enums), so verify by a DEV04 rerun of 202606–202611 for Bizmates and Zipan with a per-charge before/after diff | 1 day |
+| QA (Glenn-san) | 1–2 days |
+| **Total** | **about 2.5–3.5 days**, plus Accounting's decision on the July row display |
+
+Timing: not in the ASCA / ASCI release (12/14–12/17); the code freeze starts 12/18. A slot after the freeze is not set.
+
+### 10.3 ASCI-29 Q3: "Can you list all production charges from June onward with this pattern?"
+
+**We cannot run it ourselves:** this check had no production DB access. Below is the read-only query for someone with replica access. Run it on the Bizmates DB and on the Zipan DB (the table name is the same). Glenn-san notes the Zipan DB is not in Metabase.
+
+Pattern used: a charge with an order number that expired tickets in its end month **and** booked an amount in a later month. Under the proposed fix, the later-month amount (`booked_after_end_month`) would be 0, so that column is the over-recognition per charge. This needs only the batch output, so it does not re-create the batch's `true_charge_id` logic.
+
+```sql
+-- Read-only. Final table. MySQL 8 (the batch itself uses CTEs).
+-- Takes the latest row per (target_ym, charge_id, product_id) in case reruns left duplicates (not verified).
+WITH latest AS (
+  SELECT MAX(id) AS id
+  FROM log_monthly_rate_calculation
+  WHERE target_ym >= '202605'
+  GROUP BY target_ym, charge_id, product_id
+),
+r AS (
+  SELECT m.* FROM log_monthly_rate_calculation m JOIN latest l ON l.id = m.id
+),
+per_charge AS (
+  SELECT r.charge_id, r.student_id, r.product_id, r.order_no,
+         DATE_FORMAT(tc.end_date, '%Y%m') AS end_ym,
+         tc.paid_price AS charge_paid_price,
+         SUM(CASE WHEN r.target_ym = DATE_FORMAT(tc.end_date, '%Y%m')
+                   AND r.number_of_expired_lessons > 0 THEN 1 ELSE 0 END) AS expired_in_end_month,
+         SUM(CASE WHEN r.target_ym > DATE_FORMAT(tc.end_date, '%Y%m')
+                   AND r.target_ym >= '202606' THEN r.paid_price ELSE 0 END) AS booked_after_end_month,
+         SUM(r.paid_price) AS booked_total,
+         GROUP_CONCAT(CONCAT(r.target_ym, ' c', r.number_of_carried_over_lessons, ' t', r.number_of_lessons_taken,
+                             ' e', r.number_of_expired_lessons, ' p', r.paid_price) ORDER BY r.target_ym SEPARATOR ' | ') AS months
+  FROM r
+  JOIN trn_charge tc ON tc.id = r.charge_id
+  WHERE r.order_no IS NOT NULL
+    AND tc.paid_price > 0
+  GROUP BY r.charge_id, r.student_id, r.product_id, r.order_no, tc.end_date, tc.paid_price
+)
+SELECT *
+FROM per_charge
+WHERE expired_in_end_month > 0
+  AND booked_after_end_month > 0
+ORDER BY booked_after_end_month DESC;
+```
+
+Check of the query: Glenn-san's four ASCI-29 charges (2906231, 3055177, 2782285, 2785060) should all appear. If one is missing, the pattern definition is wrong, not the charge.
+
+### 10.4 ASCI-31: Kuroda-san's question to Mark-san — what the code shows
+
+His question (why status 0 and result 0 were added) is for Mark-san. What the code shows:
+
+- **History matches.** `0227a737` (ASC-164, 2026-04-15, "changed query based on ASC-149") changed `e.status = 1 AND e.result IN (1,3)` to `e.status IN (0,1) AND e.result IN (0,1,3)` (§3). The commit gives no reason. Today the batch has `result IN (0, 1, 2, 3, 4)`, widened by `ad8e1022` (ASC-256, 2026-05-25).
+- **What status 0 means** (`bizmates.jp` `fuel/app/classes/model/evaluationModel.php`, working tree): `EVALUATION_STATUS_INACTIVE = 0`, `EVALUATION_STATUS_ACTIVE = 1` (49-50). Two code paths set it:
+  - Revert: `getRevertEvaluationFindByTicketId` reads revert rows with `status` 0 and `revert_status != 0`, with the comment "revert時に0にしている" ("set to 0 on revert") (2278-2286).
+  - Draft replacement: `invalidateDraftEvaluations` sets `status = 0` on `result = 0` rows that were `status = 1` for a `student_book_id` (2988-3004). Where it is called was not traced.
+- **What result 0 means:** `RESULT_LESSON_PENDING = 0`, "仮保存状態、ドラフトボタンを押した時" ("temporary save, when the Draft button is pressed") (line 24).
+- **Effect of going back to `status = 1`:** reverted rows and replaced drafts stop counting, which fixes the ASCI-31 cases if their extra row is status 0 (data, 8.3). `status = 1` drafts with `result = 0` would still count; whether they should is a separate question (the result filter). This does **not** fix ASCI-32 if both taught evaluations on ticket 70236141 are status 1. Their status is not known here (8.4).
+- The June ASC-302 draft (§3a) asked Accounting about the same counting rule. Its outcome should be checked before deciding.
+
+## 11. Kuroda-san's production check and updated requests (Slack, 2026-12-09 12:13 PM)
+
+Source text: REF-01 §6. Attachments in this folder: `asci_prod_overrecognized_7charges.csv`, `eval_result_bizmates_20261209.csv`, `eval_result_zipan_20261209.csv`, `check_evaluations.sql`. **This supersedes §10.3:** Kuroda-san ran the production check himself and no longer needs the list from us.
+
+### 11.1 His results, checked against the attachments
+
+| Case | Pattern | Charges (month the excess shows) | Over-amount | Check (Kiro, from the CSVs) |
+|---|---|---|---|---|
+| 1 | ASCI-29: expired tickets billed again the next month | Bizmates 2906231 (Jul), 3055177 (Aug) | 8,778 + 9,240 | Both rows: total 8, carried 7, taken 1, expired 6; previous month remaining 0, expired 7. Confirms V = 8 for 2906231 (§4.1) |
+| 2 | One ticket, result 20 then two result 1 (same as Redmine #11810) | Bizmates 3205329 (Sep), Zipan 12658 (Jun), Zipan 13788 (Oct) | 990 + 2,090 + 2,310 | Tickets 73740485, 109378, 116788 each have one result 20 row (not counted) and two result 1 rows, all status 1 |
+| 3 | One lesson, two rows: same ticket, same time, result 1 and result 0 | Zipan 13593 (Jul), 15023 (Nov) | 2,750 + 2,970 | Tickets 114896 (7/18 14:00) and 126217 (11/19 21:30): one result 1 and one result 0 row, both status 1 |
+
+- **Total:** 8,778 + 9,240 + 990 + 2,090 + 2,310 + 2,750 + 2,970 = **29,128 JPY**. Matches his figure. Each case 2 / 3 over-amount equals one ticket's unit price (for example 18,810 / 9 = 2,090).
+- **His SQL** (`check_evaluations.sql`) uses the same filters as the batch: product `lesson_type = 2` and not 61–64 (batch 309-311), `main_product = 1` and `sp.status IN (0, 1)` (327-328), charge `status = 1` and `paid = 1` (367-368), evaluation `ticket_type = 3`, `status IN (0, 1)`, `result IN (0, 1, 2, 3, 4)` (379-381). It does not apply the batch's lesson-date window, as his file comment says. This was a read of the SQL text, not a rerun.
+- **Not found in prod (his statement, not verified here):** ASCI-30 (Zipan 14333 / 14334, likely DEV04 test data) and the ASCI-31 status 0 pattern.
+- **Range:** his check covers Jun–Nov 2026. Two of Glenn-san's ASCI-29 cases (2782285, 2785060) are April rows, so they are outside it. Rows before June are not in the 29,128 JPY.
+
+### 11.2 Why the excess shows only on fully used plans
+
+The batch books `taken + expired` units per month (808-831), and `remaining_before = GREATEST(V - cumulative taken, 0)` (620-626). Across a charge's months the booked units add up to V, unless cumulative "taken" goes above V. So a double-counted row:
+- on a plan that is **not** fully used, moves one ticket of revenue to an earlier month. The charge total stays correct, so it does not show as over-recognition.
+- on a **fully used** plan, adds one ticket above the charge price. This is what his list shows.
+
+Example, Zipan 12658: the double count is in **May** (ticket 109378, 5/22 and 5/25), but the excess shows in **June** (carried 8, taken 9). From his evaluation file: May has 7 counted rows on 6 tickets, June 9 rows on 9 tickets, so 16 counted on 15 tickets.
+
+So the fix also changes the monthly split (not the totals) for charges with a double-counted ticket that were not fully used. How many there are is not known. His SQL can find them if the `charge_id IN (...)` filter is removed and `counted_on_ticket >= 2` is kept.
+
+### 11.3 Request 1 — ASCI-29 fix: go ahead, effort
+
+Direction confirmed by Kuroda-san: 0 JPY after the last charge has expired. Design and effort as in §10.2: about **2.5–3.5 days** on its own (estimate). Open, for Accounting through Kuroda-san: whether the later row shows taken 1 with 0 JPY, or is not output.
+
+### 11.4 Request 2 — "count each ticket only once (across months)": does it work?
+
+**Yes, it covers both case 2 and case 3.** In both, the extra count is a second counted evaluation row on a ticket that already has one. The 7 charges' files show no other cause.
+
+Change outline (not implemented):
+1. After `EvaluationFilter` (372-390), keep one row per `(ticket_id, student_id)`: the earliest lesson (`ROW_NUMBER() OVER (PARTITION BY ticket_id, student_id ORDER BY lesson_datetime, id) = 1`). `MonthlyUsage` joins this instead (505-506). The lesson is counted in the month of that earliest row.
+2. "Across months" works within the current window. `EvaluationFilter` reads from the target month minus 3 months (389). Each run rebuilds the earlier months' rows and running totals in the same query before filtering to the target month (865), so an earlier month's evaluation on the same ticket is seen. A second evaluation more than 3 months after the first would not be seen. Tickets are valid for about 60 days after the contract (§4.1), so this should not happen, but it was not checked on data.
+3. Same four places as ASCI-29 (Final / Pre × Bizmates / Zipan; `EvaluationFilter` is identical in Zipan, 937-950).
+
+Side effects to tell Accounting:
+- The monthly split changes on reruns for charges with double-counted tickets that were not fully used (§11.2). Totals per charge do not change for those.
+- It also covers the ASCI-31 pattern (a status 0 row next to a status 1 row on the same ticket), not found in prod. A ticket with **only** a status 0 row would still count. Mark-san's answer on why status 0 is included is still open.
+- Platform side, not fixed by the batch: one ticket accepting two taught lessons after an emergency (case 2), and a draft row (result 0) left at status 1 next to the taught row (case 3). In `bizmates.jp`, `invalidateDraftEvaluations` is meant to set such drafts to status 0 (§10.4). The two case 3 charges are Zipan, and the Zipan platform code was not checked.
+
+Performance: one extra window function over the already filtered evaluation rows; no new table access. `bizmates.jp` notes `trn_evaluation.ticket_id` has no index (evaluationModel.php comment at 2283), but the batch already joins the filtered evaluation rows on it. Check with EXPLAIN and a timed run on DEV04.
+
+**Effort (estimate, not reviewed with Throy-san / Cristoff-san):**
+
+| Part | Ticket-once alone | ASCI-29 + ticket-once together |
+|---|---|---|
+| SQL change in 4 places (+ ASC-157 comment fix) | 0.5 day | 1 day |
+| Performance check (EXPLAIN, timed DEV04 run) | 0.5 day | 0.5 day |
+| DEV04 rerun 202606–202611, per-charge before/after diff | 1 day | 1–1.5 days |
+| QA (Glenn-san), incl. DEV04 test data for cases 2 / 3 | 1–2 days | 1.5–2.5 days |
+| **Total** | **about 3–4 days** | **about 4–5.5 days** |
+
+Doing both in one change shares the rerun and QA. Neither fits the ASCA / ASCI release (12/14–12/17; code freeze from 12/18).
+
+### 11.5 Still open
+
+1. Accounting: later-month row for ASCI-29 (taken 1 at 0 JPY, or not output).
+2. Accounting: whether to correct the months already sent (29,128 JPY from Jun–Nov, plus earlier months not checked).
+3. Mark-san: why status 0 / result 0 were added (§10.4).
+4. Redmine #11810: Accounting's answer. Kuroda-san's request treats "one ticket = one lesson" as the rule. Confirm that it matches #11810.
+5. Lead: ASCI-30 / ASCI-33. ASCI-30 is not in prod (Kuroda-san). ASCI-33's five candidates include 13593 and 12658, both case 2 / 3 charges in his list. Whether the other three (12114, 11569, 12997) are real was not covered.
+6. When the fix ships, after the code freeze.
+
+### 11.6 Result 0 vs ticket-once (Kuroda-san to Throy-san / Mark-san, 2026-12-09 12:10–12:17 PM; REF-01 §7)
+
+Kuroda-san now asks Throy-san and Mark-san why **result 0** was added in ASC-149 and what removing it would change. Throy-san is checking the impact of removing status 0. Kuroda-san asked them to align with the Lead on ticket-once.
+
+What the code and data show:
+- **Result 0 is a draft.** `RESULT_LESSON_PENDING = 0`, "仮保存状態、ドラフトボタンを押した時" ("temporary save, when the Draft button is pressed") (`bizmates.jp` evaluationModel.php line 24). It was added with status 0 in `0227a737` (§3), and the commit gives no reason.
+- **Case 3 rows:** a draft and a taught row on the same ticket at the same time, both status 1. On 13593 the draft (44611) has a higher id than the taught row (44610); on 15023 it has a lower one (50380 vs 50386). So the draft stayed active whether it was created before or after the taught row. Why this happens on Zipan was not checked (Zipan platform code not read).
+
+| Option | Case 2 (two taught lessons on one ticket) | Case 3 (draft + taught row) | Risk |
+|---|---|---|---|
+| Remove result 0 from the filter | Not fixed | Fixed | A lesson whose **only** row is a draft (Draft pressed, never saved) stops counting. Its ticket moves from "taken" to "remaining", then "expired", so revenue moves later. How many such tickets exist is not known |
+| Count each ticket once (§11.4) | Fixed | Fixed | Draft-only lessons still count. Monthly split changes on plans not fully used (§11.2) |
+| Both | Fixed | Fixed | Same risk as removing result 0 |
+
+Ticket-once alone covers every case found in prod. Removing result 0 is a separate question: should a draft-only lesson count as taken? That is for Accounting / PM, and Mark-san's reason may answer it.
+
+Read-only query to size the risk of removing result 0 (run on Bizmates and Zipan; restrict to monthly plans with the joins in `check_evaluations.sql` for an exact count):
+
+```sql
+-- Tickets whose only batch-counted evaluation rows are drafts (result 0), lessons from June 2026.
+SELECT e.ticket_id, e.student_id, MIN(e.lesson_datetime) AS lesson_datetime, COUNT(*) AS counted_rows
+FROM trn_evaluation e
+WHERE e.ticket_type = 3
+  AND e.status IN (0, 1)
+  AND e.result IN (0, 1, 2, 3, 4)
+  AND e.lesson_date >= '2026-06-01'
+GROUP BY e.ticket_id, e.student_id
+HAVING SUM(e.result = 0) = COUNT(*);
+```
+
+If this returns no rows, removing result 0 changes nothing beyond case 3, and either option works for result 0. If it returns rows, those lessons would stop counting.
