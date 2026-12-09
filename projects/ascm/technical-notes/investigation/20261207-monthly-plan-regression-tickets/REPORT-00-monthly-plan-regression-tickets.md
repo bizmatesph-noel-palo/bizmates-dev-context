@@ -12,7 +12,7 @@
 
 No code, ticket, DB or config was changed.
 
-**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded.
+**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded. (i) Added §11.6 (result 0 vs ticket-once) and §11.7 (result 0 checked in ls-db, bizmates.jp, MBTI_backend and Zipan); summarized in §1 item 8.
 
 ## 0. Scope and sources
 
@@ -46,6 +46,10 @@ Limits of this check:
 5. **ASCI-33 (Zipan, taken + expired + remaining > total): not provable from code alone.** The Zipan query has the same row-count flaw as ASCI-31/32 (1050-1070) and `remaining_before` is clamped with `GREATEST(..., 0)` (1140-1146), which hides the overshoot in "remaining" and leaves it in "taken". A second candidate is duplicate `trn_student_product` rows per charge. Data is needed (8.5).
 6. **ASCA and ASCI did not change this path.** `git diff --stat origin/main origin/feature/ASCA/ASCA-master` and `... origin/feature/ASCI/ASCI-master` for `MonthlyRateCalculationLogic.php`, `MonthlyRateCalculationPreLogic.php` and `ZipanUtil.php` return no differences.
 7. **Ownership.** Accounting batch: ASCI-29, 30, 31, 33. Platform/booking (`bizmates.jp`) policy: the "ticket after contract end" half of ASCI-29 and all of ASCI-32. ASCI-31 has a platform half (why revert rows keep a result in 0-4) that needs data.
+8. **Production check and result 0 (added 2026-12-09, §11).** Kuroda-san's prod check found 7 over-recognized charges, 29,128 JPY (Jun–Nov): 2 of the ASCI-29 pattern, 3 with two taught lessons on one ticket, 2 with a draft (result 0) and a taught row for the same lesson. ASCI-30 and the ASCI-31 status 0 pattern were not found in prod. Counting each ticket once fixes the last two groups (§11.4).
+   - **Result 0 is a draft in every code base** (§11.7): the ls-db column comment `0=仮保存`, and `RESULT_LESSON_PENDING = 0` in bizmates.jp, MBTI_backend and Zipan. The MBTI_backend student portal does not count drafts as evaluated lessons; the batch does.
+   - **Bizmates** updates the draft row to taught on Save, blocks a second active row for the same lesson before inserting, and sets drafts to status 0 on cancel, emergency and no-show.
+   - **Zipan** has the same update path but no check before the insert and no draft invalidation. That fits the two draft + taught cases (both Zipan). Consistent with the code, not proven; Zipan refs are from the 2025-10-16 fetch.
 
 ## 2. Code path common to all tickets
 
@@ -464,3 +468,25 @@ HAVING SUM(e.result = 0) = COUNT(*);
 ```
 
 If this returns no rows, removing result 0 changes nothing beyond case 3, and either option works for result 0. If it returns rows, those lessons would stop counting.
+
+### 11.7 Result 0 across the code bases (checked 2026-12-09)
+
+| Repo (ref) | Where | What it says about result 0 |
+|---|---|---|
+| ls-db (`696779d`, 2026-11-05) | `2025_07_03_055626_create_trn_evaluation_table.php` lines 19-20, 47 | Column comment: `0=仮保存` (temporary save) / `1=レッスン終了` (lesson finished) / 2 no show / 3 absent / 10–12 cancel / 20, 22 emergency. `status`: `0=無効/1=有効` (0 invalid / 1 valid), default 1. The comment does not list 4 (absent sub) or 13 (system cancel), which the platform constants define |
+| bizmates.jp (`master` `5c711a412c`, 2026-09-09) | `fuel/app/classes/model/evaluationModel.php` lines 21-50 | `RESULT_LESSON_PENDING = 0` "仮保存状態、ドラフトボタンを押した時" (draft, Draft button pressed); `RESULT_LESSON_TAUGHT = 1` "評価保存" (evaluation saved). Negative codes are never written to the table (comment at 19-20) |
+| MBTI_backend (`main` `7f3f5574b`, 2026-11-18) | `src/app/Models/TrnEvaluation.php` lines 193-218 | Same constants as bizmates.jp |
+| Zipan (`origin/deployment/production` `42341b555`, 2025-10-16, last fetch) | `fuel/app/classes/model/evaluationModel.php` line 14 | Same `RESULT_LESSON_PENDING = 0` definition |
+
+**How a draft becomes taught (Bizmates).** `controller/api/evaluation.php` writes result 0 on Draft and result 1 on Save (line 130). Saving an existing draft **updates the same row** from 0 to 1 (877-894 → `updateEvaluation`). Before inserting a **new** row, `_evaluate()` refuses when the same student already has an active (status 1) draft or taught row on the same teacher time slot: "Cannot save a new evaluation! A draft or finalized evaluation already exists for this lesson" (603-622). So in Bizmates code, one lesson should have one row that moves from 0 to 1. This is a check before the insert, not a DB constraint (no unique key in the ls-db migration), so two requests at the same moment could in principle both pass it. Not verified.
+
+**When a draft is set to status 0 (Bizmates).** `invalidateDraftEvaluations` (evaluationModel.php 2990-3004) is called on emergency (`api/admin.php` 259, `_emergency`), no-show (`api/trainer.php` 1787, `_noshow`) and student cancel (`api/student.php` 2051 and 2139, `_cancel`). MBTI_backend has the same method (`TrnEvaluation.php` 804-809), called from `GraphQL/Mutations/Student/LessonCancel.php` 234.
+
+**How the platform treats drafts when counting lessons (MBTI_backend).** `countFixedEvaluationExceptFreeTicket` uses `result > 0 AND result < 10` with the comment "result=0(draft)は未評価扱いにする" ("treat result 0 (draft) as not yet evaluated") (`TrnEvaluation.php` 531-545). `StudentEvaluationService::countExceptFreeTicketByLessonDate` also uses `result > RESULT_LESSON_PENDING` (line 31). So the student portal does not count drafts as evaluated lessons. The batch does (`result IN (0, 1, 2, 3, 4)`).
+
+**Zipan differs (likely cause of case 3).** On Zipan `origin/deployment/production`, the Draft → Save update path is the same (`api/evaluation.php` 87, 686-694). But `git grep` finds **no** "previous evaluation already exists" check, **no** `getEvaluationListByTeacherTimeTable`, **no** `invalidateDraftEvaluations`, and no `EVALUATION_STATUS_*` constants in `fuel/app/classes`. Without the check before the insert, a second row for the same lesson can be inserted next to an active draft. That fits case 3 (Zipan 13593, 15023: result 0 and result 1, same ticket and time, both status 1). It is **consistent with, not proven by**, the code: which request created each row is not known. Limit: the Zipan remote refs are from the last fetch (2025-10-16) and were not refreshed.
+
+**What this means for the fix:**
+- Counting each ticket once (§11.4) removes the double count for case 3 without deciding the draft question.
+- Removing result 0 would match how the student portal counts lessons, but a lesson whose only row is a draft would stop counting (§11.6 query). In Bizmates that is a lesson the trainer saved as Draft and never finalized.
+- The Zipan platform could add the same check as Bizmates. That is a platform change, outside the ASC batch.
