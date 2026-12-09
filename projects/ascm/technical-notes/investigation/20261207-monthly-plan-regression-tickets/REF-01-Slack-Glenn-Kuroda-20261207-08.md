@@ -484,3 +484,35 @@ Added 2026-12-09. The first message was pasted as "23 minutes ago"; time approxi
 - Known bugs listed: "tickets counted as expired even the contract hasn't ended", "1 ticket used to take 2 lessons", "result = 0 `trn_evaluation` records counted as 'taken'".
 - Plan: prepare the SQL from `log_monthly_rate_calculation_pre`; disable the July `send.sh` cron (`0 0 3 7 *`); 7/3 00:00–00:15 run `MonthlyRateCalculationCommand`; 00:15–00:30 run the SQL plan; 00:30–02:15 run `SendJournalsDataCommand`.
 - Comment (Sizhe Wu, 2026-07-02 15:23 JST), detail table: `bizmates monthly fact`: 1 to fix, "ticket_id = 71089223 was counted twice within June while trn_evaluation.id = 29585402's status = 0. okay to update `number_of_lessons_taken` from 8 to 7 for target_ym = 202606"; `bizmates log_monthly_rate_calculation_pre`: 20 / 20; `zipan monthly fact`: 2 / **0**: "charge_id = 11573, the discrepancy is 1 yen so no need to fix it"; "charge_id = 12658, ticket_id = 109378 was counted twice within May. target_ym = 202605 has been recorded to freee so we cannot update it on our end."; `zipan log_monthly_rate_calculation_pre`: 2 / 2. Attachments `DEVOPS6115_log_monthly_rate_calculation_zipan.sql` / `_bizmates.sql` (not read).
+
+## 18. Kuroda-san, 2026-12-09 6:01 PM and 6:04 PM (Accounting decisions; priority)
+
+Added 2026-12-09.
+
+> Hi @Noel @Throy san
+> cc: @Roi Patrick Florentino @Glenn
+>
+> Updates from the JP side.
+>
+>
+> Accounting decisions
+>
+> Fix 2: counting a ticket once, in the month of its first lesson, is OK.
+> Fix 1 (ASCI-29): after the old charge’s remaining tickets have expired in its last month, do not output any row for the old charge in the following months (no “taken 1 / 0 JPY” row).
+> Past months (May-Nov): accounting will correct the books on their side. After the fix, please re-run the fixed batch for May-Nov so I can send them the final differences per charge and month.
+> Accounting asks for a release within December if possible.
+>
+>
+> 2. The June manual edits (7/3 00:10-00:22)
+> These were made by Wu-san under DEVOPS-6115. The plan was MonthlyRateCalculationCommand, then the fix SQL, then SendJournalsDataCommand, so freee should have the edited values.
+> @Throy san, no need to check log_sum_calculation anymore. When we compare the re-run with the booked rows, please treat these 11 rows as manually corrected (see the SQL attached to DEVOPS-6115).
+>
+> 3. Priority
+> As already shared, this fix takes priority over ASCH. Please go ahead and aim for a December release.
+>
+> Plz ask me if you have any questions.
+> Thank you.
+>
+> [6:04 PM]Thank you so much for handling them so quickly today.
+> I know things are busy, so appreciate your continued help tomorrow.
+> Thanks again

@@ -50,6 +50,17 @@
 | Estimate | About **6 days** for fixes 1–3 in one change (5.5 + 0.5 buffer). Fix 3 is covered by fix 2. `e.status = 1` is one condition in the same filter. Excluded: correcting months already sent; removing result 0 | Lead, Patrick-san |
 | Accounting questions | Kuroda-san asks: (1) ASCI-29 later row: taken 1 at 0 JPY, or not output; (2) correct months already sent; (3) "one ticket = one lesson" | Kuroda-san 2:18 PM |
 
+### 3a. Accounting decisions (Kuroda-san, 6:01 PM; REF-01 §18)
+
+| Item | Decision | What it means for the change |
+|---|---|---|
+| Fix 2 | Count a ticket once, in the month of its first lesson: OK | As designed (§3) |
+| Fix 1 (ASCI-29) | After the old charge's remaining tickets expired in its last month, **output no row** for it in later months (no "taken 1 / 0 JPY" row) | Drop those rows in the final `SELECT` (after the window functions), not in `FilteredUsage`, so `rn` / `total_rows` (611-613, 644) stay as they are |
+| Past months (May–Nov) | Accounting corrects the books on their side. After the fix, rerun the fixed batch for May–Nov so Kuroda-san can send the final differences per charge and month | Rerun on DEV04 or a production copy, not production (§6a: the Final batch only inserts). Compare with the booked rows, treating the 11 DEVOPS-6115 rows as manually corrected |
+| Release | Within December if possible | §7a plan |
+| Priority | This fix comes before ASCH | ASCH release moves to January |
+| 7/3 edits | Made by Wu-san under DEVOPS-6115; freee should hold the edited values; no need to check `log_sum_calculation` | §6b Q1 closed |
+
 ## 4. May cases: Bizmates 3064794, 3064745, 3065690
 
 Kuroda-san's data (2:53 PM): product 29; May expired 15; June carried 15 and expired 15 again; 14,850 JPY each.
@@ -206,7 +217,7 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | Accounting: ASCI-29 later-row display; correct months already sent; "one ticket = one lesson" | Kuroda-san |
+| 1 | ~~Accounting decisions~~ Answered 6:01 PM (§3a) | Done |
 | 2 | `end_date` / `order_no` of 3064794, 3064745, 3065690; whether May 202605 was rerun after 7/23 or fixed by hand | Data check |
 | 3 | `created_at` / `updated_at` of the evaluation rows for 12997, 13593 (and 15023) | Throy-san / data |
 | 4 | Lesson dates and row timestamps for 3073269 | Throy-san |
@@ -215,6 +226,6 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | 7 | Months before May (totals may change) | Kuroda-san |
 | 8 | Code freeze date (12/18 in the timeline vs 12/21 per Kuroda-san); release on the freeze day | Patrick-san (asking Soli-san) |
 | 9 | QA estimate and DEV04 data for the fix | Glenn-san |
-| 10 | ~~Who edited the 11 June rows on 7/3~~ Sizhe-san, DEVOPS-6115 (§6b). Still open: before/after values of the 11 rows; `log_sum_calculation` 202606 `created_at`; June freee send time | Throy-san |
+| 10 | ~~Who edited the 11 June rows on 7/3~~ Sizhe-san, DEVOPS-6115 (§6b). `log_sum_calculation` check no longer needed (Kuroda-san 6:01 PM). Still open: before/after values of the 11 rows (SQL attached to DEVOPS-6115) | Throy-san |
 | 12 | July (5) / September (4) rows: confirm ASC-311 from the batch log | Throy-san |
-| 11 | Where the May–Nov comparison rerun runs (DEV04 or a copy, not production) | Kuroda-san / Lead |
+| 11 | Where the May–Nov rerun runs (DEV04 or a copy, not production), and who runs it | Kuroda-san / Lead |
