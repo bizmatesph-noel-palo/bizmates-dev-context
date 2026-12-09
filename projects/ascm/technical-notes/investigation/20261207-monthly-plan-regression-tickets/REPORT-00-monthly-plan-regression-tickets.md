@@ -12,7 +12,7 @@
 
 No code, ticket, DB or config was changed.
 
-**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded. (i) Added §11.6 (result 0 vs ticket-once) and §11.7 (result 0 checked in ls-db, bizmates.jp, MBTI_backend and Zipan); summarized in §1 item 8.
+**Revision 2026-12-09.** (a) Spot-checked the line references, git history and branch diffs against `origin/main`: all match. (b) Checked the Pre file: its Bizmates and Zipan queries are the same as the Final file's (§0). (c) Corrected §4.1: case 2906231 fits volume 8 with one June lesson (Kuroda-san's model), not volume 7. (d) Corrected §4.2: case 2782285 has order 10026728, so it follows the same last-charge path. (e) Added §6 note that the Zipan query also has `is_last_charge_in_order`. (f) Added §3a: ASCI-32's charge 3033180 was already analyzed in June as an ASC-302 draft. (g) Added §10, answering Kuroda-san's 12-08 questions. (h) Added §11: his 12-09 production check (7 charges, 29,128 JPY) and the "count each ticket once" fix and effort; §10.3 superseded. (i) Added §11.6 (result 0 vs ticket-once) and §11.7 (result 0 checked in ls-db, bizmates.jp, MBTI_backend and Zipan); summarized in §1 item 8. **Grounding:** see `REPORT-01-code-grounding.md` (12-09) for a claim-by-claim code check and the corrections still to apply here (§3 history rows, §2 `OrderedMonths`, §6 Zipan carry-over).
 
 ## 0. Scope and sources
 
@@ -490,3 +490,22 @@ If this returns no rows, removing result 0 changes nothing beyond case 3, and ei
 - Counting each ticket once (§11.4) removes the double count for case 3 without deciding the draft question.
 - Removing result 0 would match how the student portal counts lessons, but a lesson whose only row is a draft would stop counting (§11.6 query). In Bizmates that is a lesson the trainer saved as Draft and never finalized.
 - The Zipan platform could add the same check as Bizmates. That is a platform change, outside the ASC batch.
+
+### 11.8 Kuroda-san's estimate request (team Slack, 2026-12-09 12:30 PM; REF-01 §8)
+
+His per-ticket totals match the attachment amounts: ASCI-29 8,778 + 9,240 = 18,018; ASCI-32 990 + 2,090 + 2,310 = 5,390; ASCI-33 (result 0 pair) 2,750 + 2,970 = 5,720. Sum 29,128.
+
+**"Does fix 2 also cover fix 3?" Yes, for the cases found in prod.** In 13593 and 15023 the result 0 row and the result 1 row are on the **same ticket** (tickets 114896 and 126217 in his `eval_result_zipan_20261209.csv`). Counting each ticket once counts that lesson once, so no extra change is needed for fix 3.
+
+Removing result 0 from the filter altogether is a different change: it would also stop counting lessons that have **only** a draft row (§11.6). It is not needed to fix the prod cases. Throy-san's check (why result 0 is counted) decides whether it is wanted.
+
+Estimates for the business side (judgment, not yet reviewed with Throy-san / Cristoff-san; breakdown in §10.2 and §11.4):
+
+| Fix | Tickets | Estimate |
+|---|---|---|
+| 1. No re-billing after the last charge has expired | ASCI-29 | about 2.5–3.5 days |
+| 2. Count each ticket only once | ASCI-32, ASCI-33 | about 3–4 days |
+| 3. Exclude duplicate result 0 rows | ASCI-33 | covered by fix 2 (no extra) |
+| 1 + 2 in one change (shared DEV04 rerun and QA) | | about 4–5.5 days |
+
+Each estimate includes the SQL change in 4 places (Final / Pre × Bizmates / Zipan), a DEV04 rerun with a before/after diff, and QA. Not included: Accounting's decisions (ASCI-29 later-row display; correcting months already sent) and any platform-side change (Zipan insert check).

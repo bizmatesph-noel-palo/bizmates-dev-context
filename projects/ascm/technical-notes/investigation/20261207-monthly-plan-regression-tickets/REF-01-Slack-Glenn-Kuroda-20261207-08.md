@@ -173,3 +173,50 @@ Added 2026-12-09. The attachment `eval_result_case3_zipan_13593_15023.csv` was p
 >
 > Also, I asked @Noel san whether counting each ticket only once would fix both this and the double-use case, so please align with him.
 > I’ve attached the evaluation rows for the two charges (eval_result_case3_zipan_13593_15023.csv) here.
+
+## 8. Kuroda-san, 2026-12-09 12:30 PM (team Slack: status by ticket and estimate request)
+
+Added 2026-12-09.
+
+> ASCI-29 to 33: production check summary and next steps
+>
+> Status by ticket
+> ASCI-29: Confirmed in prod
+> ・Bizmates 2906231 (Jul), 3055177 (Aug): 18,018 JPY
+> ・Owner: @Noel san
+> ・Next: fix estimate (0 JPY after the last charge has expired)
+>
+> ASCI-30: Not found in prod
+> ・Zipan 14333/14334 were billed only in Sep in prod. Possibly caused by dev04 test data, not confirmed yet.
+> ・Owner: @Glenn san (after ASCH testing)
+> ・Next: confirm whether these are test data. If they are real data, the logic can still cause this in prod, so we need to find the cause.
+>
+> ASCI-31: Status 0 pattern not found in prod (Jun-Nov)
+> ・Glen’s cases (Jan-Jun) are real data from the Aug prod copy, so the pattern exists. It just didn’t cause over-billing in Jun-Nov.
+> ・Owner: @Throy san (checking the evaluation filter)
+> ・Next: result 0 first (see ASCI-33), then decide on status 0
+>
+> ASCI-32: Same pattern found in prod (one ticket used for two taught lessons, Redmine 11810)
+> ・Bizmates 3205329 (Sep), Zipan 12658 (Jun), Zipan 13788 (Oct): 5,390 JPY
+> ・Owner: @Noel san
+> ・Next: fix estimate (count each ticket only once in the batch)
+>
+> ASCI-33: Found in prod
+> ・Zipan 12658, 13788: same as ASCI-32
+> ・Zipan 13593 (Jul), 15023 (Nov): 5,720 JPY. Two evaluation rows for one lesson (result 1 and result 0), both counted.
+> ・Owner: @Throy san (why result 0 is counted), Noel san (fix)
+> ・Other candidates (12114, 11569, 12997) are before June, outside the prod scope.
+>
+> Request: fix estimates
+> We need to report effort estimates for these 3 fixes to the business side:
+>
+>
+> ASCI-29: no re-billing after the last charge has expired
+> ASCI-32/33: count each ticket only once
+> ASCI-33: exclude duplicate evaluation rows (result 0)If fix 2 also covers fix 3, please let me know. Please share the estimates when ready.
+>
+>
+> Kindly keep me updated anything.
+> Thank you.
+>
+> cc: @Noel  @Roi Patrick Florentino  @Glenn @Throy
