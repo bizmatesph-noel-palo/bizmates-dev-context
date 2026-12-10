@@ -25,7 +25,7 @@
 
 1. **Fix 2 design is decided:** count each ticket once, add `e.status = 1`, keep result 0, and count a two-month ticket in the month of its first lesson. The estimate stays **about 6 days** for fixes 1–3 in one change.
 2. **Corrections to REPORT-00/01** are in §2. The main one: Zipan **does** check before inserting an evaluation row, but the check ignores drafts (REPORT-00/01 said "no check").
-3. **New May cases (3064794, 3064745, 3065690)** are the early (lookahead) expiry that ASC-301 / ASC-311 targeted, plus the same carry-over gap as ASCI-29. Both fixes reached `main` only on **7/23**, after the May CSV (6/18) and the June batch (7/3). The batch does not correct past months.
+3. **New May cases (3064794, 3064745, 3065690)** are the early (lookahead) expiry that ASC-301 / ASC-311 targeted. The wrong rows are the **May** rows (14,850 JPY each); June's expiry is correct (§4.4). Both fixes reached `main` only on **7/23**, after the May CSV (6/18) and the June batch (7/3). The batch does not correct past months.
 4. **Throy-san's data** confirms all five ASCI-33 charges and the ASCI-31 status 0 rows. Fix 2 covers every case. The Zipan rows with a draft saved after the taught row (12997, 13593) are **not explained by the current code**.
 5. **A release this month after 12/17:** the team can start this week if approved (10 working days to 12/23), but the release date, the code-freeze rule after 12/18 and whether the 1/1 batch needs the fix are still to confirm (§7).
 
@@ -264,7 +264,7 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | 1 | ~~Accounting decisions~~ Answered 6:01 PM (§3a) | Done |
 | 2 | ~~End dates of 3064794 / 3064745 / 3065690; May rerun or hand fix~~ Answered 12-10 (§4.4): 6/1, 6/1, 6/2; May rows never updated | Done |
 | 3 | ~~Evaluation row timestamps for 12997, 13593~~ Answered 12-10 (§5): drafts inserted before the final save | Done |
-| 4 | Lesson dates and row timestamps for 3073269 | Throy-san |
+| 4 | ~~3073269: why the CSV counted 15~~ Answered: the June row was corrected by hand from 8 to 7 under DEVOPS-6115 (§6b) | Done |
 | 5 | Order inside fix 2 (`status = 1` first, then earliest per ticket) | Lead + Throy-san |
 | 6 | December release: biz approval; whether a release after 12/18 is allowed; release date; whether the 1/1 batch needs the fix | Kuroda-san / Lead |
 | 7 | Months before May (totals may change) | Kuroda-san |

@@ -6,7 +6,11 @@
 
 ---
 
-## Current State (as of 2026-11-25 — release 12/14–12/17 tentative; QA regression 11/25–12/11; B2B week of 1/11)
+## Current State (as of 2026-12-10 — release 12/14–12/17 tentative; QA regression ends 12/11; ASCI-29…33 fix first; B2B paused)
+
+- **Update 12-10:** QA regression ends 12/11; no ASCA / ASCI bugs reported. The ASCI-29…33 monthly-plan issues found in the regression are in base ASCM code (unchanged by ASCA / ASCI) and are being fixed first, with a December release target (see `projects/ascm/project-context.md` → Known issues). **B2B CAP/CIP is paused** (Lead, 12-07); the week-of-1/11 target needs a recheck. **ASCH release moves to January.** ASCA / ASCI release prep (release plan, Miyachi-san's sign-off, `send.sh` order, `effective_from`) not started yet.
+
+> The 11-25 notes below are history.
 
 - **Release (ASCA + ASCI, without B2B): tentative 12/14–12/17** (Kuroda-san's 11-25 summary, confirmed by the Lead). Steps (Patrick-san): QA sign-off → release plan → LDRM ticket. QA regression for ASCM / ASCA / ASCI / ASCH **11/25–12/11** (QA committed 10 days, Katie Medina 11-25). ASCH issues do not block the release. Code freeze from 12/18. CAP / CIP sales start in January; the **first production batch with CAP/CIP data is the 202701 batch in early February**. Beta releases: CAP 12/1, CIP 12/2.
 
