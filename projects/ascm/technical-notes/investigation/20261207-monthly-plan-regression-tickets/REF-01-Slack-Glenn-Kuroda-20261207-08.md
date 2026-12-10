@@ -516,3 +516,54 @@ Added 2026-12-09.
 > [6:04 PM]Thank you so much for handling them so quickly today.
 > I know things are busy, so appreciate your continued help tomorrow.
 > Thanks again
+
+## 19. Glenn-san 6:11 PM and Kuroda-san 6:30 PM (ASCI-30 on DEV04; one-day overhang)
+
+Added 2026-12-09.
+
+> Glenn  [6:11 PM]
+> Good evening @Hayato Kuroda san cc @Roi Patrick Florentino san @Noel san @Throy san @Cristoff Danganan san for ASCI-30, here are the investigation results for checking these two zipan charges (14333 and 14334) in the dev04 DB
+>
+> ASCI-30: update after checking dev04
+> I checked the two charges (14333 and 14334) in the dev04 DB. My conclusion is that the October rows come from missing data in dev04, not from a confirmed prod problem. One logic risk remains, and I’d like prod to confirm it.
+> What I found (dev04)
+>
+> Both are PayPal recurring charges (charge_type 3) that start on 9/1 and end on 9/30. In the student product, end_date is 10/1 and expire_date is 9/30.
+> Neither student has an October or November charge in dev04. The charges before them look normal: student 3815 has a monthly charge from January to September.
+> The same DB has almost no PayPal recurring charges after September. By start month: August 20, September 14, October 1, November 0. Bank-transfer charges continue (225, 244, 140, 104). The PayPal renewals after about early October seem to be missing in dev04.
+> With no October renewal, the batch sees each September charge as the last one for its student. It expires the tickets in September and again in October, and bills the same amount twice. That matches your finding that prod billed these only in September.
+> Conclusion for these two charges Most likely a dev04 data gap (missing PayPal renewals), not evidence of a prod bug. I haven’t confirmed that prod has the October renewals for these two students.
+> Why I’d still keep a note on it
+>
+> For a PayPal charge that starts on the 1st, has the one-day end-date overhang, and has no later charge, the batch expires the tickets twice. A real cancelled subscriber in prod would hit the same case.
+> The overhang appears in dev04 only from August (about charge 14196). June and July PayPal charges don’t have it. I don’t know why it started in August.
+> Before September no PayPal charge matched this combination, so the logic hasn’t been tested on it.
+> Proposed next steps (1 and 2 if prod access is applicable)
+>
+> Run the monthly charge count by type in prod (trn_charge, start months 2026-08 to 2026-11). If prod shows about 15 to 20 PayPal charges in October and November, the dev04 gap is confirmed.
+> Check in prod whether students 3815 and 4556 have October and November charges.
+> Ask dev whether the August overhang is intended, and whether the batch should expire a charge only once when end_date is the 1st of the next month.
+> Keep this ticket open at low priority until steps 1 and 2 are done. It can close as “dev04 data artifact” if prod confirms.
+>
+> Hayato Kuroda  [6:30 PM]
+> Thanks @Glenn san, great analysis.
+>
+> Steps 1 and 2 are answered by the prod monthly CSVs: both students have October and November charges in prod.
+>
+> Student 3815: 14333 (Sep) -> 14677 (Oct) -> 15020 (Nov)
+> Student 4556: 14334 (Sep) -> 14678 (Oct) -> 15021 (Nov)
+> So the October rows in dev04 come from the missing PayPal renewals, and the prod CSVs for May-Nov have no Zipan case of “expired, then carried and expired again”.
+> Please close ASCI-30 as a dev04 data artifact.
+>
+>
+> @Noel san
+> on Glenn san’s step 3: is the one-day overhang (student product end_date = the 1st of the next month, from around August for PayPal charges) intended?
+> If there is no later charge, does the batch expire the tickets twice? Please let me know if this needs to be in the current fix or can be a separate ticket.
+>
+> Also, I confirmed in Zipan, like Bizmates, a student can book up to 7 days ahead while the contract is active, even for a date after the contract end.
+> For example, a contract ends 11/30 and on 11/28 the student books a lesson on 12/3. The November run expires that ticket. If end_date is 11/30, there should be no December row.
+> But with the overhang (end_date 12/1), a December row would be created and the 12/3 lesson may be counted again.
+>
+> Please check this case too, and let me know if it needs to be in the current fix or can be a separate ticket.
+>
+> Thank you. (edited)

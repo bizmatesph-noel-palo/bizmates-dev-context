@@ -180,6 +180,35 @@ Also from DEVOPS-6115:
 
 **Impact on the rerun and on fix 2:** the rows DEVOPS-6115 corrected by hand are the rows the fixed batch should now produce directly (3073269: 7). Before using a rerun to restate amounts, compare it with the booked rows, which already include these edits. The rerun must not run on production (§6a).
 
+### 6c. ASCI-30 and the one-day end-date overhang (Glenn-san 6:11 PM, Kuroda-san 6:30 PM; REF-01 §19)
+
+**ASCI-30 closed (Kuroda-san):** in production both students renewed (3815: 14333 → 14677 → 15020; 4556: 14334 → 14678 → 15021). The DEV04 October rows come from missing PayPal renewals in DEV04. Production CSVs for May–Nov have no Zipan "expired, then carried and expired again" case.
+
+**Q1. With the overhang and no later charge, does the batch expire twice? Yes (Zipan query, `origin/main` `06d44a09`).** Glenn-san's shape: charge 9/1–9/30 (`trn_charge.end_date` 9/30); student product `end_date` 10/1 (`expire_date` 9/30); no October charge.
+
+| Step | Code | Effect |
+|---|---|---|
+| The query uses the **student product** end date | `StudentProduct` selects `sp.end_date` (887-904); `om.end_date` and `contract_end_date` come from it | `end_date` = 10/1 |
+| October row is created | Recursion: `month_start + 1 month <= DATE(contract_end_date)` (1024-1025). ASC-264 changed `<` to `<=` on purpose: "charges ending on the 1st of a month produce a row for that month" so the remaining tickets are expired there (comment above 1022) | 9/1 → 10/1 <= 10/1, so an October row exists (if a ticket is still valid after 10/1) |
+| September expires early | Lookahead branch of `is_ticket_expiry_month` (Zipan, 1187-1197): `om.end_date > LAST_DAY(Sep)` and `<= LAST_DAY(Sep) + 2 DAY`, no later charge | 10/1 is inside the 2-day horizon → September `expired = remaining_before` |
+| ASC-311 does **not** undo it | `correctPrematureExpiry` filters on `trn_charge.end_date`: `->where('c.end_date', '>=', $firstDayNextMonth)` (270) | `trn_charge.end_date` 9/30 < 10/1 → not corrected |
+| October expires again | Carry `LAG(remaining_before)` (1281-1286); `is_contract_expiry_month` = end month (October) (1203-1206), used in expiry (1312-1321) | Same tickets expired and priced a second time |
+
+So the two parts of the batch read **different end dates**: the lookahead and the October row use the student product's 10/1, while ASC-311 uses the charge's 9/30. Without the overhang (`sp.end_date` 9/30) there is no October row (10/1 <= 9/30 is false) and no lookahead in September, so the tickets expire once. The Bizmates query has the same split (lookahead on `om.end_date` from `sp.end_date`, ASC-311 on `c.end_date`); whether Bizmates student products have the overhang was not checked.
+
+**Q2. Is the overhang intended?** Not answerable from the batch code. The batch already expects end dates on the 1st (ASC-264 comment). Where Zipan sets `trn_student_product.end_date` for PayPal recurring charges was not found: the one Zipan commit in the window that mentions PayPal (`230843af3`, 2026-07-22, "fix paypal issues on plan change", `controller/api/students/plan.php`) does not change student-product end dates. Glenn-san's data is from DEV04; whether production has the overhang was not checked. Owner: Zipan platform side.
+
+**Q3. Kuroda-san's 7-day booking case** (contract ends 11/30; on 11/28 the student books 12/3 on the November ticket):
+- **Without the overhang** (`sp.end_date` 11/30): Branch A dates a ticket's row from the ticket's own start month (`DATE_FORMAT(t.start_datetime)` at 972; Branch A 967-981), and recursion stops at 11/30 (12/1 <= 11/30 is false). So there is **no December row** and the 12/3 lesson is not counted again. Matches Kuroda-san.
+- **With the overhang** (`sp.end_date` 12/1), no later charge: the same chain as Q1. November expires early (lookahead, not undone by ASC-311); a December row exists (12/1 <= 12/1); the 12/3 lesson counts as taken in December; December carries and expires again. **Double billing, as Kuroda-san suspects.**
+- **With the overhang and a later charge** (renewal): no lookahead in November (a later charge exists); the December row expires the old charge's remaining once. Timing moves to December, but nothing is billed twice. This is the production case for 14333 / 14334.
+
+**Current fix or separate ticket?** Recommendation: **separate ticket.**
+- It needs the overhang **and** no later charge (a cancellation). Production May–Nov shows no case (Kuroda-san).
+- The clean fix is in the ASC-311 area: make the early-expiry correction use the same end date as the lookahead (`trn_student_product.end_date`), or stop the lookahead when the next-month row exists. Either one changes ASC-311 behavior for every charge and needs its own test cases. Adding it now puts the December release at risk.
+- Fix 1 does not cover it: fix 1 is keyed on `is_last_charge_in_order`, which needs an order number. Zipan PayPal recurring charges likely have none (not checked).
+- Before deciding, check in production: Zipan (and Bizmates) student products whose `end_date` is one day after `trn_charge.end_date`, by month, and how many of them have no later charge.
+
 ## 7. Release this month after 12/17 (Kuroda-san, 1:36 PM)
 
 Revised 2026-12-09 with the Lead's corrections.
@@ -228,4 +257,6 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | 9 | QA estimate and DEV04 data for the fix | Glenn-san |
 | 10 | ~~Who edited the 11 June rows on 7/3~~ Sizhe-san, DEVOPS-6115 (§6b). `log_sum_calculation` check no longer needed (Kuroda-san 6:01 PM). Still open: before/after values of the 11 rows (SQL attached to DEVOPS-6115) | Throy-san |
 | 12 | July (5) / September (4) rows: confirm ASC-311 from the batch log | Throy-san |
+| 13 | ASCI-30: close as a DEV04 data artifact | Glenn-san (Kuroda-san asked) |
+| 14 | One-day overhang: intended? production count (end_date = charge end + 1 day, with / without a later charge); separate ticket for the ASC-311 end-date mismatch | Zipan platform side / Kuroda-san / Lead |
 | 11 | Where the May–Nov rerun runs (DEV04 or a copy, not production), and who runs it | Kuroda-san / Lead |
