@@ -34,9 +34,20 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-12-03)
+## ⚠️ Status / Actuals (as of 2026-12-10)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-10 (ASCI-29…33 fix takes priority over ASCH; December release target; B2B paused)
+
+- **New work: ASCI-29…33 monthly-plan fix** (found in the ASCI QA regression 12-07; base ASCM code, not caused by ASCA / ASCI). Decided 12-09 with Kuroda-san / Accounting: fix 1 (ASCI-29, no row after the last charge's expiry) + fix 2 (ASCI-31/32/33, count each ticket once in the month of its first lesson, `e.status = 1`, keep result 0). **Estimate about 6 days** (5.5 + 0.5 buffer). ASCI-30 closed (DEV04 data artifact). Analysis: `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/` (REPORT-00 / 01 / 02).
+- **Priority:** this fix comes **before ASCH** (Kuroda-san 12-09). **ASCH release moves to January 2027** (by end of January; business approval pending). ASCH stays testing only (no code changes planned).
+- **Release target for the fix:** within December (Accounting). Working target **12/21** if a release on the code-freeze day is allowed (Patrick-san asking Soli-san). Possible plan (REPORT-02 §7a): 12/10–12/11 dev, 12/14 DEV04 rerun + diff, 12/15–12/17 QA, 12/18 sign-off, 12/21 release. Not agreed; Glenn-san's QA estimate pending.
+- **After the fix:** rerun the fixed batch for May–Nov so Kuroda-san can send Accounting the per-charge differences (Accounting corrects its books). Where to run it is open: DEV04 has QA test data, and the Final batch only inserts, so not on production.
+- **Calendar (PH):** working days to the holidays 12/10–12/11, 12/14–12/18, 12/21–12/23; 12/24–25 and 12/30–31 holidays. **Code freeze date to confirm:** from 12/18 in this timeline (11-25 snapshot) vs 12/21 per Kuroda-san (12-09).
+- **Unchanged:** ASCA / ASCI release 12/14–12/17 (tentative); QA regression to 12/11. The fix uses the same people and DEV04 in the same week.
+- **B2B CAP/CIP:** paused by the Lead on 12-07 (G1 round-2 items open). The week-of-1/11 target needs a recheck: B2B G1 / G2 does not move while the team works on the fix.
+- **New follow-up (separate ticket proposed):** one-day student-product end-date overhang (Zipan PayPal, seen on DEV04 from August) causes a double expiry when there is no later charge; no production case May–Nov.
 
 ### Snapshot — 2026-12-03 (B2B spec approach decided; G1 requirements drafted for ASCA + ASCI; JIRA layout drafted; team building 12/3–12/4)
 

@@ -73,6 +73,19 @@ The FinalResult CTE determines expired/remaining via CASE with these triggers:
 3. `is_ticket_expiry_month = 1` — ticket validity ends mid-order
 4. `has_new_contract_after_refund = 1` — refund with successor
 
+### Known issues (found 2026-12, ASCI-29…33)
+
+Found in the ASCI QA regression (Glenn-san, 12-07) but in **base ASCM code**: the monthly files are the same on `main` and the ASCA / ASCI branches. Full analysis: `technical-notes/investigation/20261207-monthly-plan-regression-tickets/` (REPORT-00 initial, REPORT-01 code grounding, REPORT-02 follow-up and corrections; Slack record REF-01). Production impact: Kuroda-san's check of the production CSVs (Jun–Nov first: 7 charges, 29,128 JPY; then May: 3 early-expiry charges at 14,850 JPY each, Zipan 12658 and 12997). Months before May are still being checked, so the total is not final.
+
+| Issue | Cause in code | Fix (decided 2026-12-09) |
+|---|---|---|
+| Last charge re-billed in the next month (ASCI-29) | `is_last_charge_in_order` uses `end month <= month_start`, so it stays 1 after the end month; carry-over is `LAG(remaining_before)`, which ignores expiry; rows with a lesson are always kept | Fix 1: no row for the old charge after its last-month expiry (Accounting) |
+| Evaluation rows counted, not tickets (ASCI-31 / 32 / 33) | `MonthlyUsage` counts every joined `EvaluationFilter` row; the filter accepts `status IN (0, 1)` and `result IN (0, 1, 2, 3, 4)` (since ASC-164 `0227a737`) | Fix 2: count each ticket once, in the month of its first lesson; add `e.status = 1`; keep result 0 |
+| Day 1–2 early expiry, before ASC-311 reached `main` (May cases) | Lookahead branch of `is_ticket_expiry_month`; ASC-301 / ASC-311 reached `main` only on 7/23 | Already fixed for runs after 7/23; May rows stay as booked |
+| One-day end-date overhang (Zipan PayPal, DEV04) | Lookahead and the next-month row use `trn_student_product.end_date`; ASC-311's correction filters on `trn_charge.end_date` | Proposed as a separate ticket |
+
+Notes: the Final batch only inserts (no delete per month), so a rerun on production duplicates rows. Zipan's evaluation insert check ignores drafts (result 0). The June 2026 Final rows for 11 charges were corrected by hand on 7/3 under DEVOPS-6115.
+
 ### Multi-Tenancy
 
 - **Bizmates:** mysql connection, BizmatesMonthlyPlanEnum (product_id 16-23, 27-29)
@@ -144,7 +157,10 @@ tail -30 storage/logs/laravel.log | grep -E "ERROR|FAILED|COMPLETED"
 | ASC-301 | Premature expiry lookahead (CTE gate) | ❌ Replaced by ASC-311 |
 | ASC-304 | PaypalPaymentSum CSV missing monthly data | ✅ QA Passed, ready for prod |
 | ASC-307 | Pre command delete scoping (target_ym instead of created_at) | ✅ QA Passed, ready for prod |
-| ASC-311 | Post-processing correction for premature expiry | ✅ QA Passed, ready for prod |
+| ASC-311 | Post-processing correction for premature expiry | ✅ On `main` since 2026-07-23 (`3a191e66`; with ASC-301's gate removed) |
+| DEVOPS-6115 | Manual SQL fix of June 2026 Final rows (Sizhe-san, 7/3) | ✅ Done |
+| ASCI-29 / 31 / 32 / 33 | Monthly-plan regressions found in ASCI QA (base ASCM code); fix 1 + fix 2 decided 12-09, priority over ASCH, December release target | 🔲 Fix starting 12-10 |
+| ASCI-30 | Zipan re-billing on DEV04 | ✅ Closed 12-09 (DEV04 data artifact) |
 
 ---
 

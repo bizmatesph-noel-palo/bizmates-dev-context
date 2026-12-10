@@ -97,6 +97,14 @@ Not by the batch:
 
 For runs from 7/23 on, the early-expiry month is corrected after insert, so the pattern should not repeat. Fix 1 (keyed on `is_last_charge_in_order`) does not cover this case and does not need to. Correcting May belongs to Accounting's "correct past months" decision.
 
+
+### 4.4 Data answers (Kuroda-san, 2026-12-10 9:26 AM; REF-01 §20)
+
+- End dates (student product and charge are the same): 3064794 5/2–6/1, 3064745 5/2–6/1, 3065690 5/3–6/2. This confirms the day 1–2 lookahead case in §4.1.
+- **The excess is in the May rows** (14,850 JPY each); the June rows are correct. Read against the code: May expired all 15 tickets early (lookahead), so May booked the full price; June then carried and expired them as the end month, which is the correct month. The wrong row is May's. This narrows §1 item 3 and the "June carries again" wording in §4.1: June's expiry is the correct one.
+- The May rows were created on 6/18 and **never updated**, so no rerun or hand fix happened (§4.3 answered).
+- Because the charge and student product end dates are the same (6/1, 6/2), the current ASC-311 filter (`c.end_date >= next month's 1st`, line 270) would catch these rows in a run on current code. Unlike the §6c overhang, there is no end-date mismatch here.
+
 ## 5. Zipan insert check (replaces REPORT-00 §11.7 Zipan paragraph and REPORT-01 G-56)
 
 Fresh clone, `origin/deployment/production` `cd983adb`:
@@ -116,10 +124,17 @@ Against the cases:
 | Charge | Row order (data) | Explained by the code? |
 |---|---|---|
 | 15023 | Draft (50380) before taught (50386) | **Yes:** the draft did not block the taught row |
-| 13593 | Taught (44610) before draft (44611) | **No:** the code should refuse a draft after a final save |
-| 12997 | Taught (41934), then two drafts 1 minute later (41935, 41936) | **No:** same reason |
+| 13593 | Taught (44610) created before draft (44611), but its final save came later (14:44) | **Likely yes** (updated 12-10): the earlier row was probably still a draft |
+| 12997 | Taught (41934) created 23:00, two drafts 23:01, final save 00:00 | **Likely yes** (updated 12-10): same reading |
 
-For 13593 and 12997, the cause needs the rows' `created_at` / `updated_at`, the request logs, or a write path not yet found. Fix 2 removes the double count either way.
+**Updated 2026-12-10 (Kuroda-san's timestamps, REF-01 §20):**
+
+| Charge | "Taught" row | Draft rows | Reading |
+|---|---|---|---|
+| 12997 (ticket 111395) | 41934 created 5/9 23:00, updated 5/10 00:00 | 41935, 41936 created 5/9 23:01 | Drafts inserted before 41934's last update |
+| 13593 (ticket 114896) | 44610 created 7/18 14:33, updated 14:44 | 44611 created 14:33 | Draft inserted before 44610's last update |
+
+The taught rows were created and then updated once more, which fits Draft first, then the final save updating the same row to result 1 (`api/evaluation.php` 709). If 41934 / 44610 were still drafts (result 0) when the second rows were inserted, the insert check (499-506) treats `empty(0)` as "no result" and lets the insert through. So the same gap explains **all three** case 3 charges (15023, 12997, 13593). Not proven: the rows' result values at insert time are not stored. Fix 2 removes the double count either way. The platform-side change (the Zipan insert check should also refuse when an active draft exists, as Bizmates does) is a separate Zipan item.
 
 For comparison, Bizmates refuses a new row when an active draft **or** taught row exists for the same student and teacher time slot (`api/evaluation.php` 603-622) and sets drafts to status 0 on emergency, no-show and cancel.
 
@@ -247,8 +262,8 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | # | Item | Owner |
 |---|---|---|
 | 1 | ~~Accounting decisions~~ Answered 6:01 PM (§3a) | Done |
-| 2 | `end_date` / `order_no` of 3064794, 3064745, 3065690; whether May 202605 was rerun after 7/23 or fixed by hand | Data check |
-| 3 | `created_at` / `updated_at` of the evaluation rows for 12997, 13593 (and 15023) | Throy-san / data |
+| 2 | ~~End dates of 3064794 / 3064745 / 3065690; May rerun or hand fix~~ Answered 12-10 (§4.4): 6/1, 6/1, 6/2; May rows never updated | Done |
+| 3 | ~~Evaluation row timestamps for 12997, 13593~~ Answered 12-10 (§5): drafts inserted before the final save | Done |
 | 4 | Lesson dates and row timestamps for 3073269 | Throy-san |
 | 5 | Order inside fix 2 (`status = 1` first, then earliest per ticket) | Lead + Throy-san |
 | 6 | December release: biz approval; whether a release after 12/18 is allowed; release date; whether the 1/1 batch needs the fix | Kuroda-san / Lead |

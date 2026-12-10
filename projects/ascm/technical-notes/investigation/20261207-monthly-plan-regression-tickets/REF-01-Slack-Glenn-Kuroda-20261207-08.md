@@ -567,3 +567,35 @@ Added 2026-12-09.
 > Please check this case too, and let me know if it needs to be in the current fix or can be a separate ticket.
 >
 > Thank you. (edited)
+
+## 20. Kuroda-san, 2026-12-10 9:26 AM (answers to REPORT-02 questions)
+
+Added 2026-12-10.
+
+> Good morning @Noel  san, results for your questions in REPORT-02.
+>
+>
+> 3064794 / 3064745 / 3065690 end dates (student product and charge are the same)
+>
+>
+> 3064794: 5/2-6/1
+> 3064745: 5/2-6/1
+> 3065690: 5/3-6/2
+> So they match the day 1-2 early expiry case.
+> The excess is in the May rows (14,850 JPY each), and the June rows are correct. The May rows were created on 6/18 and never updated.
+>
+> 2. Zipan 12997 / 13593 evaluation timestamps
+>
+>
+> 12997 (ticket 111395): taught row 41934 created 5/9 23:00, updated 5/10 00:00.
+> Draft rows 41935 and 41936 both created 5/9 23:01.
+>
+> 13593 (ticket 114896): taught row 44610 created 7/18 14:33, updated 14:44.
+> Draft row 44611 created 14:33.
+>
+> In both cases, the drafts were created at the same minute or 1 minute after the taught row was created, before its last update.
+> So they may have been created before the final save, which would not conflict with the check you described.
+> Fix 2 covers both either way.
+>
+> Thank you
+> cc: @Roi Patrick Florentino @Glenn @Throy
