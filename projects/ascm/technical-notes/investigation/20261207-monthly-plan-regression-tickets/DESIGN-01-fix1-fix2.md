@@ -6,7 +6,7 @@
 | **Date** | 2026-12-11 |
 | **Author** | Noel Palo, Lead Developer |
 | **Assisted by** | Kiro |
-| **Status** | Draft for review. Fix 2 complete. Fix 1 complete for Bizmates order charges; scope items D-1 / D-2 wait for Kuroda-san |
+| **Status** | Draft for review. Fix 2 complete. Fix 1 complete for Bizmates order charges; scope items D-1 / D-2 wait for Kuroda-san. Grounding check 2026-12-11: all line references, Pre offsets (+19), CTE sources and consumers verified on `origin/main` `06d44a09`; one addition (§3.4 removed rows) |
 | **Reviewers** | Throy-san (design and SQL); Kuroda-san (expected results §6 and open items §2) |
 | **Inputs** | Accounting decisions (Kuroda-san, 2026-12-09 6:01 PM; `REF-01-Slack-Glenn-Kuroda-20261207-08.md` §11, §18); analysis in REPORT-00 / REPORT-01 / REPORT-02 (same folder) |
 | **Code base** | accounting `origin/main` `06d44a09`. The monthly files are identical on `origin/feature/ASCA/ASCA-master` and `origin/feature/ASCI/ASCI-master` (`eb390a68`), checked 2026-12-11 |
@@ -109,6 +109,7 @@ The alias stays `ef`, so the `SUM(CASE ...)` for `lessons_taken` and its per-mon
 ### 3.4 Side effects (expected, tell Accounting)
 
 - Plans that were **not** fully used but had a double-counted ticket: the monthly split changes (one ticket of revenue moves to a later month); the charge total does not change (REPORT-00 §11.2).
+- **Rows can disappear (found in the 12-11 grounding check).** `lessons_taken` feeds the expulsion rules in `FilteredUsage` (ASC-211/266 at 568, ASC-267 at 593; Zipan ASC-232 at 1108). If a month **after** the contract's end month had a lesson only because of an extra evaluation row, fix 2 makes its count 0 and those rules then remove the row. This is another double count removed, and it is expected.
 - If D-3's window misses a ticket's first lesson (a second lesson more than about 3 months after the first), that lesson would still count. Tickets are valid for about 60 days after the contract, so this should not occur. Check in the DEV04 diff.
 
 ## 4. Fix 1 — no row after the last charge's expiry
@@ -193,7 +194,7 @@ Every other row: no change, **except** monthly shifts on charges with a double-c
 
 1. **Baseline:** ASCI-34 backup of `log_monthly_rate_calculation` and `_pre`, 202605–202611, Bizmates and Zipan, with per-month counts and the highest id.
 2. **Deploy fix 2 only**, rerun Final for 202605–202611 (both services). Compare with the baseline per `(target_ym, charge_id, product_id)`, latest row per key.
-   - Allowed: lower `taken` / `paid_price` on charges with a ticket counted more than once; monthly shifts with an unchanged total.
+   - Allowed: lower `taken` / `paid_price` on charges with a ticket counted more than once; monthly shifts with an unchanged total; rows removed in a month after the contract's end month when that month's only counted lesson was an extra row (§3.4).
    - Anything else: stop and investigate.
 3. **Add fix 1**, rerun, compare with step 2. Allowed: rows removed only where the charge is the last in its order and the month is after its end month.
 4. **Pre:** run the Pre batch for one month and compare with Final for the same code (they should match).
@@ -205,6 +206,7 @@ Every other row: no change, **except** monthly shifts on charges with a double-c
 | Risk | Mitigation |
 |---|---|
 | No automated tests on the query | Before/after diff on DEV04 after each fix (§7) |
+| The query cannot run on the local Docker DB (`mysql:5.7` in `docker-compose.yml`; the query needs MySQL 8 for `WITH RECURSIVE` and window functions) | Run and check on DEV04 only |
 | Four copies drift apart | Apply each change to all four in the same commit; diff Final vs Pre text after the change |
 | Earliest-lesson choice outside the window (D-3) | Check in the step 2 diff; widen the lower bound only if a case appears |
 | DEV04 data is not production | Production amounts come from Kuroda-san's list; DEV04 proves the rule |

@@ -74,7 +74,7 @@ Lines 505-506: change `LEFT JOIN EvaluationFilter ef` to `LEFT JOIN EvaluationFi
 
 ### Step 7 - Verify on DEV04
 
-Through the DEV04 verification ticket: rerun 202605–202611 with fix 2 only and compare with the ASCI-34 baseline. Allowed differences: lower taken / paid on charges with a ticket counted more than once; monthly shifts where the charge total stays the same. Anything else: stop and check.
+Through the DEV04 verification ticket: rerun 202605–202611 with fix 2 only and compare with the ASCI-34 baseline. Allowed differences: lower taken / paid on charges with a ticket counted more than once; monthly shifts where the charge total stays the same; rows removed in a month after the contract's end month when its only counted lesson was an extra row (DESIGN-01 §3.4). Anything else: stop and check.
 
 ### Step 8 - Open the PR
 

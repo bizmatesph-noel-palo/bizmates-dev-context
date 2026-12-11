@@ -33,7 +33,7 @@ ASCI-34 has posted, per database (Bizmates, Zipan) and table (Final, Pre), the r
 
 ### Step 3 - Compare (fix 2)
 
-- Allowed: lower `number_of_lessons_taken` / `paid_price` on charges with a ticket counted more than once; a month-to-month shift on the same charge with the same total.
+- Allowed: lower `number_of_lessons_taken` / `paid_price` on charges with a ticket counted more than once; a month-to-month shift on the same charge with the same total; a row removed in a month after the contract's end month when that month's only counted lesson was an extra evaluation row (DESIGN-01 §3.4).
 - Check the cases in DESIGN-01 §6 that exist on DEV04.
 - Anything else: stop, record the charge, and check before going on.
 
