@@ -6,7 +6,7 @@
 >
 > **Handover to the dev:** the paste-ready dev-Kiro prompt is `DRAFT-ASCI-fix1-dev-handover-prompt.md` (same folder).
 >
-> **Scope pending Kuroda-san (asked in team Slack 2026-12-11):** D-1 — does fix 1 also apply to the Zipan query? **Changes 4–6 below are Zipan and apply only if D-1 = yes.** Update this line with the answer before work starts.
+> **Decided (Kuroda-san):** D-1 = yes, apply fix 1 to the Zipan query too. D-2 = no, order charges only; B2C/B2E not covered (their only monthly-count plan, 15 lessons/month, has ticket validity = charge period, and booking checks the ticket validity; no case in prod May–Nov). Source: REF-01 §21. **Changes 1–6 all apply.**
 
 **Type:** Task
 **Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment)
@@ -32,7 +32,7 @@ Change the monthly query so rows for months **after** the end month of the last 
 
 - Production cases: Bizmates 2906231 (July, 8,778 JPY), 3055177 (August, 9,240 JPY); earlier 2782285, 2785060 (April).
 - Cause in code: `is_last_charge_in_order` (in `GroupedWithOrderCheck`) is 1 from the end month **onward** (`end month <= month_start`), and carry-over is `LAG(remaining_before)`, which does not subtract the expiry.
-- Only charges **with** an order number have this flag. Charges without an order number (B2C) are not covered (D-2; follow-up if wanted).
+- Only charges **with** an order number have this flag. Charges without an order number (B2C/B2E) are out of scope by decision (D-2 = no, Kuroda-san).
 - No DB change, no migration. Only query text in two files.
 
 ## Scope — accounting repo (`accounting_related_system_for_freee`)

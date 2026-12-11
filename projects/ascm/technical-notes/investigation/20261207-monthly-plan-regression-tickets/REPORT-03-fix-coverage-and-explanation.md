@@ -6,7 +6,7 @@
 | **Date** | 2026-12-11 |
 | **Author** | Noel Palo, Lead Developer |
 | **Assisted by** | Kiro |
-| **Status** | Draft. Fix 1 scope items D-1 (Zipan) and D-2 (B2C) wait for Kuroda-san (asked in team Slack 2026-12-11) |
+| **Status** | Draft. Fix 1 scope decided by Kuroda-san: D-1 yes (Zipan included), D-2 no (order charges only) — REF-01 §21. Tickets: ASCI-35 (fix 2), ASCI-36 (fix 1), ASCI-37 (DEV04 verify) |
 | **Audience** | Kuroda-san (PM), Patrick-san (SDM), Throy-san, Glenn-san |
 | **Based on** | `DESIGN-01-fix1-fix2.md` (design), REPORT-00 / 01 / 02 (analysis), `REF-01-Slack-Glenn-Kuroda-20261207-08.md` (decisions) |
 | **Code base** | accounting `origin/main` `06d44a09` (same monthly files on ASCA-master and ASCI-master) |
@@ -106,7 +106,7 @@ Since ASC-164 (2026-04-15) the filter also accepts status 0 and result 0 rows, w
 
 | Ticket | Fix | Status |
 |---|---|---|
-| ASCI-29 | Fix 1 | Bizmates order charges covered; Zipan waits for D-1; B2C not covered (D-2) |
+| ASCI-29 | Fix 1 | Bizmates and Zipan order charges covered (D-1 yes); B2C/B2E not covered by decision (D-2 no) |
 | ASCI-30 | none | Closed 12-09 (DEV04 data artifact) |
 | ASCI-31 | Fix 2 | Covered |
 | ASCI-32 | Fix 2 | Covered |

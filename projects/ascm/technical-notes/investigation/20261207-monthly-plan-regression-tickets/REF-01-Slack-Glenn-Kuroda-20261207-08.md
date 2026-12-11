@@ -599,3 +599,20 @@ Added 2026-12-10.
 >
 > Thank you
 > cc: @Roi Patrick Florentino @Glenn @Throy
+
+## 21. Kuroda-san, 12:54 PM and 1:00 PM (answers to D-1 / D-2)
+
+Added after the ASCI-35 / 36 / 37 tickets were created (2026-12-11). Date of the messages not given in the paste.
+
+> Hayato Kuroda  [12:54 PM]
+> Hi @Noel san
+>
+> Yes plz apply
+>
+> Hayato Kuroda  [1:00 PM]
+> 2. B2C/B2E: Order charges only is fine. No need to cover B2C/B2E.
+> The only monthly-count plan for B2C/B2E is the 15 lessons/month plan, and its ticket validity is the same as the charge period.
+>
+> The booking screen checks that the lesson date is within the ticket validity, so a lesson after the charge end cannot use the old charge’s ticket. I also checked the prod monthly CSVs for May to Nov and found no such case.
+> cc: @Glenn @Roi Patrick Florentino
+

@@ -6,7 +6,7 @@
 | **Date** | 2026-12-11 |
 | **Author** | Noel Palo, Lead Developer |
 | **Assisted by** | Kiro |
-| **Status** | Draft for review. Fix 2 complete. Fix 1 complete for Bizmates order charges; scope items D-1 / D-2 wait for Kuroda-san. Grounding check 2026-12-11: all line references, Pre offsets (+19), CTE sources and consumers verified on `origin/main` `06d44a09`; one addition (§3.4 removed rows) |
+| **Status** | Draft for review. Fix 2 complete. Fix 1 complete for Bizmates order charges; scope items D-1 (yes) / D-2 (no) decided by Kuroda-san. Grounding check 2026-12-11: all line references, Pre offsets (+19), CTE sources and consumers verified on `origin/main` `06d44a09`; one addition (§3.4 removed rows) |
 | **Reviewers** | Throy-san (design and SQL); Kuroda-san (expected results §6 and open items §2) |
 | **Inputs** | Accounting decisions (Kuroda-san, 2026-12-09 6:01 PM; `REF-01-Slack-Glenn-Kuroda-20261207-08.md` §11, §18); analysis in REPORT-00 / REPORT-01 / REPORT-02 (same folder) |
 | **Code base** | accounting `origin/main` `06d44a09`. The monthly files are identical on `origin/feature/ASCA/ASCA-master` and `origin/feature/ASCI/ASCI-master` (`eb390a68`), checked 2026-12-11 |
@@ -26,8 +26,8 @@ No DB change. No migration. Only the query text in two files changes.
 
 | ID | Question | Default in this design | Owner |
 |---|---|---|---|
-| D-1 | Fix 1 in the Zipan query too? | **Yes**, same change in both queries (§4.3). Drop §4.3 if Kuroda-san says no | Kuroda-san |
-| D-2 | Fix 1 for charges **without** an order number (B2C last charge)? | **No** for this release: fix 1 uses the existing last-charge-in-order flag, which only exists for order charges. All known ASCI-29 cases have order numbers. §4.4 describes what a B2C version would need | Kuroda-san |
+| D-1 | Fix 1 in the Zipan query too? | **Decided: yes** (Kuroda-san, REF-01 §21). §4.3 is in scope | Kuroda-san (decided) |
+| D-2 | Fix 1 for charges **without** an order number (B2C last charge)? | **Decided: no** (Kuroda-san, REF-01 §21: the B2C/B2E 15-lessons/month plan has ticket validity = charge period, and booking checks validity). Original note: fix 1 uses the existing last-charge-in-order flag, which only exists for order charges. All known ASCI-29 cases have order numbers. §4.4 describes what a B2C version would need | Kuroda-san |
 | D-3 | How far back "first lesson" looks | The batch's existing evaluation window (target month − 3 months to month end + 2 days) | Throy-san |
 | D-4 | Order inside fix 2 | `status = 1` first, then the earliest remaining row per ticket | Throy-san |
 | D-5 | Where fix 1 removes rows | In the final `SELECT`, after all window functions | Throy-san |

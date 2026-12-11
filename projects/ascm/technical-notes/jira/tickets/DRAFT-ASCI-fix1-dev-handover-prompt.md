@@ -26,7 +26,7 @@ Learn the agentic-toolkit and bizmates-dev-context, then read projects/ascm/proj
 
 Task: ASCI-36 — fix 1 for ASCI-29: in the monthly batch query, do not output any row for the last charge of an order in the months after its end month (its remaining tickets were already expired in the end month).
 
-Zipan scope (D-1): [fill in from the ticket: "Bizmates only" or "Bizmates and Zipan"].
+Zipan scope (D-1): Bizmates and Zipan (decided by Kuroda-san). Apply Changes 1-6.
 
 Authoritative sources to read first (do not act from memory):
 - The ticket: projects/ascm/technical-notes/jira/tickets/DRAFT-ASCI-fix1-no-row-after-last-charge-expiry.md (the "Changes to apply" section has the exact find / replace text)
