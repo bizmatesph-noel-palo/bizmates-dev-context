@@ -102,6 +102,15 @@
 
 ## Daily log (append-only)
 
+### 2026-12-11
+- **SOD (Lead).** No gap (12-10 EOD recorded 12-11). Calendar: **Fri 12/11 = last QA regression day**; the ASCA / ASCI release window opens **Mon 12/14** (12/14–12/17, tentative); PH working days to the holidays after today: 12/14–12/18, 12/21–12/23. Code freeze 12/18 (timeline) vs 12/21 (Kuroda-san), unresolved.
+- **Read-only checks (12-11 morning, Kiro):**
+  - JIRA (ASCA / ASCI / ASC, updated since 12-10 18:00): only **time logged** (Tempo worklogs, about 10:22–10:23) on ASCI-31, ASCI-33 and **ASCI-34**. No status changes, no comments, no new tickets. ASCI-34 still In Progress (no baseline comment posted yet). ASCI-29 / ASCI-32 still To Do / unassigned. No code ticket for fix 1 / fix 2.
+  - Confluence AFH (modified since 12-10): only the DSM page (v14, Lead, 12-11 10:12). Dec 11 rows: **Throy-san** — yesterday: ASCI-34 backup, R&D audio lesson task; today: continue ASCI-34, **compliance training**. **Lead** — "Continue with the ASCI-29 to 33 issues" (row updated from "B2B Specs"). **Cristoff-san** and **Glenn-san** — empty.
+  - Accounting repo (local refs, last fetch 12-10 17:33, not refreshed): `origin/feature/ASCI/ASCI-master` has `eb390a68` (Lead, 12-10 17:33) "Merge branch 'feature/ASCA/ASCA-master' into feature/ASCI/ASCI-master" (brings in the ASCA-91 test-guard files). No fix branch.
+- **Note:** the ASCA / ASCI release window opens Monday with release prep not started (release-plan link, Miyachi-san's QA sign-off, `send.sh` order, `effective_from`, Soli-san's OK). Throy-san has compliance training today, and the fix has no design or code ticket yet.
+- **Plan for today:** (1) **ASCA / ASCI release prep** before the 12/14 window: Patrick-san's release plan, Miyachi-san's sign-off after today's last regression day, `send.sh` order double-check, `effective_from` check, Soli-san's OK; (2) **design note** for fix 1 + fix 2 (4 query copies, expected results per known case, DEV04 diff steps), so coding can start Monday; (3) **code ticket(s) + owners** (ASCI-29 / ASCI-32 unassigned); (4) confirm with Kuroda-san if not sent yet: DEV04-only verification and Accounting's numbers from his list; fix 1 in Zipan too; (5) align ASCI-34's goal text with DEV04-only; get the baseline numbers from Throy-san when posted; (6) Glenn-san: last regression day result, QA estimate and DEV04 test data for the fix; (7) code-freeze date / release on the freeze day (Patrick-san via Soli-san).
+
 ### 2026-12-10
 - **SOD (Lead).** No gap (12-09 EOD recorded 12-10; committed `791b9cf`, 12-10 11:09). Calendar: last QA regression days **12/10–12/11**; ASCA / ASCI release 12/14–12/17 (tentative); PH working days to the holidays: 12/10–12/11, 12/14–12/18, 12/21–12/23 (12/24–25 and 12/30–31 PH holidays). Code freeze: 12/18 in the timeline vs 12/21 per Kuroda-san (Patrick-san asking Soli-san). **Priority today:** start the ASCI-29…33 fix (Kuroda-san / Accounting, 12-09: priority over ASCH, December release, target 12/21 if allowed).
 - **Read-only checks (12-10 morning, Kiro):**
