@@ -274,4 +274,4 @@ Risks: the ASCA / ASCI release (12/14–12/17) uses the same people and DEV04 in
 | 12 | July (5) / September (4) rows: confirm ASC-311 from the batch log | Throy-san |
 | 13 | ASCI-30: close as a DEV04 data artifact | Glenn-san (Kuroda-san asked) |
 | 14 | One-day overhang: intended? production count (end_date = charge end + 1 day, with / without a later charge); separate ticket for the ASC-311 end-date mismatch | Zipan platform side / Kuroda-san / Lead |
-| 11 | Where the May–Nov rerun runs (DEV04 or a copy, not production), and who runs it | Kuroda-san / Lead |
+| 11 | ~~Where the May–Nov rerun runs~~ **Decided 12-10 (Lead): DEV04 only.** DEV04 data is an August production copy plus QA test data (last synced 11-13), so it verifies the fix but does not give production amounts. Proposed: Kuroda-san sends Accounting the differences from his production-CSV list; we share the DEV04 before/after diff. To confirm with Kuroda-san | Lead / Kuroda-san |
