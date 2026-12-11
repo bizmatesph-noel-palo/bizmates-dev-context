@@ -3,7 +3,8 @@
 > **Draft, not created in JIRA yet (2026-12-11).** Key TBD; update this line once created. Design: `../../investigation/20261207-monthly-plan-regression-tickets/DESIGN-01-fix1-fix2.md` §6 (expected results) and §7 (steps).
 
 **Type:** Task (proposed) — non-dev DEV04 task (run commands, export results), like ASCI-22 / ASCI-23 / ASCI-34
-**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment) — to confirm
+**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment)
+**Branches:** `feature/ASC/ASCI-XXX-fix-2` first, then `feature/ASC/ASCI-XXX-fix-1`, each merged into `deployment/dev04` in that order
 **Priority:** High
 **Assignee:** Throy-san (runs the commands and exports the results). **Checked by:** Glenn-san (reviews the results)
 **Depends on:** ASCI-34 (baseline backup posted), fix 1 and fix 2 tickets (merged to the fix branch, deployed to DEV04)
@@ -27,7 +28,7 @@ ASCI-34 has posted, per database (Bizmates, Zipan) and table (Final, Pre), the r
 
 ### Step 2 - Deploy fix 2 only, rerun Final
 
-- Deploy the branch with fix 2 only to DEV04.
+- Merge `feature/ASC/ASCI-XXX-fix-2` into `deployment/dev04` and deploy (fix 2 only).
 - Run `MonthlyRateCalculationCommand` for each month 202605–202611.
 - The Final batch only inserts. New rows have an id above the highest id from ASCI-34. Compare by `(target_ym, charge_id, product_id)`: baseline = latest row at or below the ASCI-34 highest id; new = latest row above it.
 
@@ -38,6 +39,8 @@ ASCI-34 has posted, per database (Bizmates, Zipan) and table (Final, Pre), the r
 - Anything else: stop, record the charge, and check before going on.
 
 ### Step 4 - Add fix 1, rerun Final, compare with Step 2
+
+- Merge `feature/ASC/ASCI-XXX-fix-1` into `deployment/dev04` and deploy.
 
 - Allowed: rows removed where the charge is the last in its order and the month is after its end month.
 - Control: 3064794, 3064745, 3065690 (if present) must not change.

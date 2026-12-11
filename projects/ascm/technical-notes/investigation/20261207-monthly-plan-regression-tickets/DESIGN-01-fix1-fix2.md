@@ -31,7 +31,7 @@ No DB change. No migration. Only the query text in two files changes.
 | D-3 | How far back "first lesson" looks | The batch's existing evaluation window (target month − 3 months to month end + 2 days) | Throy-san |
 | D-4 | Order inside fix 2 | `status = 1` first, then the earliest remaining row per ticket | Throy-san |
 | D-5 | Where fix 1 removes rows | In the final `SELECT`, after all window functions | Throy-san |
-| D-6 | Branch | Branch from `feature/ASCI/ASCI-master` after the ASCA / ASCI release, or from `main` if that release slips. Same code either way | Lead / Patrick-san |
+| D-6 | Branch | **Decided 12-11 (Lead):** base `feature/ASC/ASC-master` (fast-forward to `main` first) → `feature/ASC/ASCI-XXX-fix-2` and `feature/ASC/ASCI-XXX-fix-1` (fix 2 first) → PR into ASC-master → `release/ASC/production` → `main`. Jira tickets in ASCI (ASCM project closed), parent ASCI-15. Independent of the ASCA / ASCI release | Lead (decided) |
 
 ## 3. Fix 2 — count each ticket once
 

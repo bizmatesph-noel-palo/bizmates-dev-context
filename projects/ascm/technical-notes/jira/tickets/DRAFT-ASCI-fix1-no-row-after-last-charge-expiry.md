@@ -3,10 +3,12 @@
 > **Draft, not created in JIRA yet (2026-12-11).** Key TBD; update this line once created. Design: `../../investigation/20261207-monthly-plan-regression-tickets/DESIGN-01-fix1-fix2.md` §4. Explanation: `REPORT-03-fix-coverage-and-explanation.md` §3. **Scope waits for Kuroda-san:** D-1 (Zipan) and D-2 (B2C) — Step 4 is in only if D-1 = yes.
 
 **Type:** Task (proposed)
-**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment), like ASCI-34 — to confirm
+**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment), like ASCI-34
 **Priority:** High (priority over ASCH; December release target)
 **Assignee:** TBD
-**Repo:** `accounting_related_system_for_freee`, base branch per D-6 (`feature/ASCI/ASCI-master` after the ASCA / ASCI release, or `main`)
+**Repo:** `accounting_related_system_for_freee`
+**Git:** base `feature/ASC/ASC-master` (fast-forward it to `main` first; it is 0 commits ahead, 43 behind as of 2026-12-11) → branch `feature/ASC/ASCI-XXX-fix-1` → PR into `feature/ASC/ASC-master` → `release/ASC/production` → `main` (the ASC-311 path). DEV04: merge the branch into `deployment/dev04`. After the release, merge `main` back into ASCA-master and ASCI-master.
+**Jira:** ASCI project (the ASCM project is closed); parent ASCI-15
 **Related:** ASCI-29 (issue), ASCI-34 (DEV04 baseline), fix 2 ticket (same branch), DEVOPS-6115
 
 ---
@@ -23,7 +25,7 @@ Accounting's rule (Kuroda-san, 2026-12-09): "after the old charge's remaining ti
 
 ### Step 1 - Branch
 
-Use the same branch as the fix 2 ticket (both fixes ship together). Name after the ticket keys, for example `feature/ASCI/ASCI-XX-monthly-fix1-fix2`.
+After the fix 2 PR is merged into `feature/ASC/ASC-master`, create `feature/ASC/ASCI-XXX-fix-1` from the updated `feature/ASC/ASC-master` (XXX = this ticket's key). Both fixes edit the same two files in different parts of the query; branching after fix 2 avoids conflicts. If fix 2 is not merged yet when you start, branch from `feature/ASC/ASC-master` and rebase onto it once fix 2 is merged.
 
 ### Step 2 - Add the flag (Bizmates, Final file)
 
@@ -68,11 +70,11 @@ Same file, `generateZipanQuery()`:
 
 ### Step 6 - Verify on DEV04
 
-Through the DEV04 verification ticket (after fix 2): rerun 202605–202611 and compare with the fix-2-only run. The only allowed difference is removed rows where the charge is the last in its order and the month is after its end month.
+Through the DEV04 verification ticket: merge this branch into `deployment/dev04` **after** fix 2 has been run there, rerun 202605–202611 and compare with the fix-2-only run. The only allowed difference is removed rows where the charge is the last in its order and the month is after its end month.
 
 ### Step 7 - Open the PR
 
-One PR with fix 2. Reviewer: Lead (or Throy-san if the Lead wrote it).
+PR `feature/ASC/ASCI-XXX-fix-1` → `feature/ASC/ASC-master`. Reviewer: Lead (or Throy-san if the Lead wrote it). Mention the fix 2 ticket key in the PR.
 
 ## How to know it's fixed
 

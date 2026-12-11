@@ -3,10 +3,12 @@
 > **Draft, not created in JIRA yet (2026-12-11).** Key TBD; update this line once created. Design: `../../investigation/20261207-monthly-plan-regression-tickets/DESIGN-01-fix1-fix2.md` §3. Explanation: `REPORT-03-fix-coverage-and-explanation.md` §4. Defaults D-3 (look-back) and D-4 (order) to confirm in review.
 
 **Type:** Task (proposed)
-**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment), like ASCI-34 — to confirm
+**Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment), like ASCI-34
 **Priority:** High (priority over ASCH; December release target)
 **Assignee:** Throy-san (proposed; ASCI-31 / ASCI-33 already assigned to him)
-**Repo:** `accounting_related_system_for_freee`, base branch per D-6
+**Repo:** `accounting_related_system_for_freee`
+**Git:** base `feature/ASC/ASC-master` (fast-forward it to `main` first; it is 0 commits ahead, 43 behind as of 2026-12-11) → branch `feature/ASC/ASCI-XXX-fix-2` → PR into `feature/ASC/ASC-master` → `release/ASC/production` → `main` (the ASC-311 path). DEV04: merge the branch into `deployment/dev04`. After the release, merge `main` back into ASCA-master and ASCI-master.
+**Jira:** ASCI project (the ASCM project is closed); parent ASCI-15
 **Related:** ASCI-31, ASCI-32, ASCI-33 (issues), ASCI-34 (DEV04 baseline), fix 1 ticket (same branch), Redmine #11810
 
 ---
@@ -23,7 +25,7 @@ Accounting's rule (Kuroda-san, 2026-12-09): "count each ticket once and add e.st
 
 ### Step 1 - Branch
 
-Same branch as the fix 1 ticket.
+Fast-forward `feature/ASC/ASC-master` to `main` (if not done yet), then create `feature/ASC/ASCI-XXX-fix-2` from it (XXX = this ticket's key). Fix 2 goes first; fix 1 branches after this PR is merged.
 
 ### Step 2 - Change `EvaluationFilter` (Bizmates, Final file)
 
@@ -74,11 +76,11 @@ Lines 505-506: change `LEFT JOIN EvaluationFilter ef` to `LEFT JOIN EvaluationFi
 
 ### Step 7 - Verify on DEV04
 
-Through the DEV04 verification ticket: rerun 202605–202611 with fix 2 only and compare with the ASCI-34 baseline. Allowed differences: lower taken / paid on charges with a ticket counted more than once; monthly shifts where the charge total stays the same; rows removed in a month after the contract's end month when its only counted lesson was an extra row (DESIGN-01 §3.4). Anything else: stop and check.
+Through the DEV04 verification ticket: merge this branch into `deployment/dev04`, rerun 202605–202611 with fix 2 only and compare with the ASCI-34 baseline. Allowed differences: lower taken / paid on charges with a ticket counted more than once; monthly shifts where the charge total stays the same; rows removed in a month after the contract's end month when its only counted lesson was an extra row (DESIGN-01 §3.4). Anything else: stop and check.
 
 ### Step 8 - Open the PR
 
-One PR with fix 1.
+PR `feature/ASC/ASCI-XXX-fix-2` → `feature/ASC/ASC-master`. Reviewer: Lead. Mention the fix 1 ticket key in the PR.
 
 ## How to know it's fixed
 
