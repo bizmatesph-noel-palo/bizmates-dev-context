@@ -159,7 +159,7 @@ tail -30 storage/logs/laravel.log | grep -E "ERROR|FAILED|COMPLETED"
 | ASC-307 | Pre command delete scoping (target_ym instead of created_at) | ✅ QA Passed, ready for prod |
 | ASC-311 | Post-processing correction for premature expiry | ✅ On `main` since 2026-07-23 (`3a191e66`; with ASC-301's gate removed) |
 | DEVOPS-6115 | Manual SQL fix of June 2026 Final rows (Sizhe-san, 7/3) | ✅ Done |
-| ASCI-29 / 31 / 32 / 33 | Monthly-plan regressions found in ASCI QA (base ASCM code); fix 1 + fix 2 decided 12-09, priority over ASCH, December release target | 🔲 Fix starting 12-10 |
+| ASCI-29 / 31 / 32 / 33 | Monthly-plan regressions found in ASCI QA (base ASCM code); fix tickets ASCI-35 (fix 2), ASCI-36 (fix 1, Bizmates + Zipan, order charges only), ASCI-37 (DEV04 verify); design `DESIGN-01`; fix 1 + fix 2 decided 12-09, priority over ASCH, December release target | 🔲 Fix starting 12-10 |
 | ASCI-30 | Zipan re-billing on DEV04 | ✅ Closed 12-09 (DEV04 data artifact) |
 
 ---

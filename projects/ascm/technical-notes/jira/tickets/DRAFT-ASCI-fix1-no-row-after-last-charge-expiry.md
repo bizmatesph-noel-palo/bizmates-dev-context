@@ -40,16 +40,16 @@ Change the monthly query so rows for months **after** the end month of the last 
 | File | Function | Line range |
 |---|---|---|
 | `app/Libs/MonthlyRateCalculationLogic.php` (Final) | `generateBizmatesQuery()` | 302-870 |
-| `app/Libs/MonthlyRateCalculationLogic.php` (Final) | `generateZipanQuery()` (if D-1 = yes) | 875-1405 |
+| `app/Libs/MonthlyRateCalculationLogic.php` (Final) | `generateZipanQuery()` | 875-1405 |
 | `app/Libs/MonthlyRateCalculationPreLogic.php` (Pre) | `generateBizmatesQuery()` | 321-889 |
-| `app/Libs/MonthlyRateCalculationPreLogic.php` (Pre) | `generateZipanQuery()` (if D-1 = yes) | 894-1424 |
+| `app/Libs/MonthlyRateCalculationPreLogic.php` (Pre) | `generateZipanQuery()` | 894-1424 |
 
-Bizmates (always):
+Bizmates:
 - [ ] Change 1 — `GroupedWithOrderCheck`: add the `is_after_last_charge_expiry` flag (Final and Pre)
 - [ ] Change 2 — `FinalResult`: pass the flag through (Final and Pre)
 - [ ] Change 3 — final `SELECT`: drop rows where the flag is 1 (Final and Pre)
 
-Zipan (only if D-1 = yes):
+Zipan:
 - [ ] Change 4 — `GroupedWithOrderCheck`: same flag (Final and Pre)
 - [ ] Change 5 — `AllMonthsWithCarryover` and `FinalResult`: pass the flag through (Final and Pre)
 - [ ] Change 6 — final `SELECT`: drop rows where the flag is 1 (Final and Pre)
@@ -129,11 +129,11 @@ Replace with:
 
 The flag is **not** added to the selected column list, so the output columns do not change.
 
-### Change 4 — Zipan `GroupedWithOrderCheck` (Final 1230-1235, Pre 1249-1254) — only if D-1 = yes
+### Change 4 — Zipan `GroupedWithOrderCheck` (Final 1230-1235, Pre 1249-1254)
 
 In `generateZipanQuery()`, find the same `is_last_charge_in_order` CASE as in Change 1 and insert the same `is_after_last_charge_expiry` CASE right after it.
 
-### Change 5 — Zipan `AllMonthsWithCarryover` and `FinalResult` — only if D-1 = yes
+### Change 5 — Zipan `AllMonthsWithCarryover` and `FinalResult`
 
 Zipan's `FinalResult` reads `FROM AllMonthsWithCarryover g` (Final 1377), which lists its columns one by one, so the flag must be added in both CTEs.
 
@@ -154,14 +154,14 @@ Replace with:
 
 b) In `generateZipanQuery()`, `FinalResult` (Final 1290-1292, Pre 1309-1311): same as Change 2 (add `g.is_after_last_charge_expiry,` after `g.target_ym,`).
 
-### Change 6 — Zipan final `SELECT` (Final 1399-1400, Pre 1418-1419) — only if D-1 = yes
+### Change 6 — Zipan final `SELECT` (Final 1399-1400, Pre 1418-1419)
 
 In `generateZipanQuery()`: same as Change 3.
 
 ### After the edits
 
 - Diff `generateBizmatesQuery()` and `generateZipanQuery()` between the Final and Pre files: they must still match (apart from the one existing trailing-space difference in a Bizmates comment).
-- `grep -c "is_after_last_charge_expiry" app/Libs/MonthlyRateCalculationLogic.php` → **3** if Bizmates only; **7** if D-1 = yes (Bizmates 3 + Zipan 4). Same count in the Pre file.
+- `grep -c "is_after_last_charge_expiry" app/Libs/MonthlyRateCalculationLogic.php` → **7** (Bizmates 3 + Zipan 4). Same count in the Pre file.
 
 ## Out of scope / do NOT touch
 
@@ -169,22 +169,21 @@ In `generateZipanQuery()`: same as Change 3.
 - Do not remove the rows earlier, for example in `FilteredUsage`: `OrderedMonths` counts rows per charge (`total_rows`) and `Grouped` uses `rn = total_rows`, so removing rows early would change the end month's expiry.
 - Do not touch fix 2's changes (`EvaluationFilter`, `EvaluationFirstPerTicket`, `MonthlyUsage`).
 - Do not touch `correctPrematureExpiry`, the refund query, the orphaned-charge query, CSV generation, `SendJournalsDataLogic`, ls-db.
-- Do not try to cover charges without an order number (D-2).
+- Do not try to cover charges without an order number (D-2 = no).
 - **Do not run the batch locally or against production.** Verification is on DEV04 only (local DB is `mysql:5.7`; the query needs MySQL 8).
 
 ## QA scope note (Glenn-san)
 
-QA on DEV04 after the DEV04 verify ticket. Test data to prepare:
+QA on DEV04 after the DEV04 verify ticket. Test data to prepare, on **Bizmates and Zipan**:
 - the last charge of an order with a lesson **after** its end month (expected: end month expires once; **no row** in the next month);
 - the last charge of an order with **no** later lesson (expected: unchanged, expires once in its end month);
 - a mid-order charge (a later charge in the same order exists) with a lesson after its end month (expected: unchanged, not affected by fix 1);
-- if D-1 = yes: the same three on Zipan.
 
 Expected values for the production cases: DESIGN-01 §6.
 
 ## Acceptance Criteria (Definition of Done)
 
-- [ ] Changes 1–3 applied in Final and Pre (and Changes 4–6 if D-1 = yes).
+- [ ] Changes 1–6 applied in Final and Pre.
 - [ ] Final and Pre query functions still match each other.
 - [ ] Output columns unchanged (the flag is not selected in the final `SELECT`).
 - [ ] On DEV04 (via the verify ticket): the only difference against the fix-2-only run is rows removed where the charge is the last in its order and the month is after its end month.
@@ -196,7 +195,6 @@ DEV04 only, through the DEV04 verify ticket: merge `feature/ASC/ASCI-36-fix-1` i
 
 ## Dependencies / timing
 
-- Kuroda-san's D-1 answer (Zipan) before Changes 4–6. Bizmates (Changes 1–3) can start without it.
 - Fix 2 PR merged into `feature/ASC/ASC-master` before this branch is created (or rebase onto it).
 
 ## References
@@ -213,4 +211,4 @@ DEV04 only, through the DEV04 verify ticket: merge `feature/ASC/ASCI-36-fix-1` i
 
 **The one trap (do NOT miss):** the rows must be dropped **only in the final `SELECT`**. Filtering them earlier changes the per-charge row count that the end-month expiry depends on.
 
-**Second trap:** Zipan's `FinalResult` reads from `AllMonthsWithCarryover`, not `GroupedWithOrderCheck`. If D-1 = yes, the flag must be added to `AllMonthsWithCarryover` too, or the query fails with an unknown column.
+**Second trap:** Zipan's `FinalResult` reads from `AllMonthsWithCarryover`, not `GroupedWithOrderCheck`. The flag must be added to `AllMonthsWithCarryover` too, or the query fails with an unknown column.

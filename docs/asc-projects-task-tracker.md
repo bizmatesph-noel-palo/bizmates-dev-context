@@ -66,9 +66,9 @@
 - [x] Design-phase notes (REF-CIP-09 Comment 4 + 5) **resolved in `design.md`**: missing-`log_refund_history`-link handling (→ CipRefundAllocator: no split, record + warn); cumulative App-refund cap ≤ original App booking (→ clamp, remainder to Coaching); non-divisible ¥50,000 test (→ Task 8.1); where CIP records conversion skip reasons (→ `CipSkipLog` batch log line, no run table — keeps the no-engine invariant).
 ### Cross-cutting
 - [ ] **ASCI-29…33 monthly-plan fix (base ASCM code; priority over ASCH; December release)** — decided 12-09 (REPORT-02 §3 / §3a). Analysis in `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/`.
-  - [ ] Fix ticket(s) created and assigned (Throy-san waiting, 12-10)
-  - [ ] Fix 1 (ASCI-29): no row for the old charge after its last-month expiry (drop in the final SELECT)
-  - [ ] Fix 2 (ASCI-31/32/33): count each ticket once, month of first lesson; `e.status = 1` first; keep result 0
+  - [~] Fix tickets created 12-11: **ASCI-35** fix 2 (Throy-san), **ASCI-36** fix 1 (assignee TBD), **ASCI-37** DEV04 verify (Throy-san runs, Glenn-san checks)
+  - [ ] Fix 1 (ASCI-29, ticket ASCI-36): no row for the old charge after its last-month expiry (drop in the final SELECT); **Bizmates and Zipan, order charges only** (D-1 yes / D-2 no, Kuroda-san)
+  - [ ] Fix 2 (ASCI-31/32/33, ticket ASCI-35): count each ticket once, month of first lesson; `e.status = 1` first; keep result 0
   - [ ] Both in the Final and Pre files, Bizmates and Zipan queries
   - [ ] DEV04 test data + QA estimate (Glenn-san)
   - [ ] DEV04 rerun + before/after diff; QA; release (target 12/21 if allowed; code-freeze date to confirm)

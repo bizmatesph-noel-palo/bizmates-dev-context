@@ -56,8 +56,8 @@ A new flag marks months **after** the end month of a charge that is last in its 
 | Case | Covered |
 |---|---|
 | Bizmates 2906231 (Jul), 3055177 (Aug); 2782285, 2785060 (April) | Yes |
-| Zipan charges with the same pattern | Only if Kuroda-san confirms **D-1** (same change in the Zipan query). None found in production |
-| Charges **without** an order number (B2C last charge) | **No** (D-2). The "last in order" flag needs an order number. None known. A B2C version needs a different test and its own design (DESIGN-01 §4.4) |
+| Zipan charges with the same pattern | **Yes** (D-1 = yes, Kuroda-san): same change in the Zipan query. None found in production |
+| Charges **without** an order number (B2C/B2E last charge) | **No, not needed** (D-2 = no, Kuroda-san: the only B2C/B2E monthly-count plan has ticket validity = charge period, and booking checks validity; no prod case May–Nov). The "last in order" flag needs an order number. None known. A B2C version needs a different test and its own design (DESIGN-01 §4.4) |
 
 ## 4. Fix 2 — ASCI-31, 32, 33: one lesson counted more than once
 
@@ -131,7 +131,7 @@ Since ASC-164 (2026-04-15) the filter also accepts status 0 and result 0 rows, w
 
 | ID | Question | Owner |
 |---|---|---|
-| D-1 | Fix 1 in the Zipan query too? | Kuroda-san (asked 12-11) |
-| D-2 | Fix 1 for B2C last charges? | Kuroda-san (asked 12-11) |
+| D-1 | ~~Fix 1 in the Zipan query too?~~ **Yes** (REF-01 §21) | Decided |
+| D-2 | ~~Fix 1 for B2C last charges?~~ **No** (REF-01 §21) | Decided |
 | D-3 / D-4 / D-5 | Look-back window, order inside fix 2, where fix 1 removes rows (defaults in DESIGN-01 §2) | Throy-san (review) |
 | D-6 | Branch and release path | Lead / Patrick-san |

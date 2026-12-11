@@ -8,6 +8,7 @@
 | **Assisted by** | Kiro |
 | **Status** | Draft for review. Fix 2 complete. Fix 1 complete for Bizmates order charges; scope items D-1 (yes) / D-2 (no) decided by Kuroda-san. Grounding check 2026-12-11: all line references, Pre offsets (+19), CTE sources and consumers verified on `origin/main` `06d44a09`; one addition (§3.4 removed rows) |
 | **Reviewers** | Throy-san (design and SQL); Kuroda-san (expected results §6 and open items §2) |
+| **Tickets** | ASCI-35 (fix 2), ASCI-36 (fix 1), ASCI-37 (DEV04 verify), created 2026-12-11, Tasks under ASCI-15 |
 | **Inputs** | Accounting decisions (Kuroda-san, 2026-12-09 6:01 PM; `REF-01-Slack-Glenn-Kuroda-20261207-08.md` §11, §18); analysis in REPORT-00 / REPORT-01 / REPORT-02 (same folder) |
 | **Code base** | accounting `origin/main` `06d44a09`. The monthly files are identical on `origin/feature/ASCA/ASCA-master` and `origin/feature/ASCI/ASCI-master` (`eb390a68`), checked 2026-12-11 |
 
@@ -146,7 +147,7 @@ WHERE target_ym = DATE_FORMAT(DATE({$startDate}), '%Y%m')
 - `correctPrematureExpiry` (256-292) only changes rows whose `trn_charge.end_date` is on or after the next month's 1st (270). The dropped rows are months after the end month, so it is not affected.
 - Refund rows (`generateRefundQuery`) and orphaned-charge rows (`generateOrphanedChargeQuery`) come from separate queries and are not touched.
 
-### 4.3 Zipan (if D-1 = yes)
+### 4.3 Zipan (in scope: D-1 = yes, decided by Kuroda-san)
 
 Same three steps. Zipan computes carry-over in `AllMonthsWithCarryover` (1253-1288), which lists its columns one by one, so the flag must be added there too:
 - `GroupedWithOrderCheck` (1224-1252): add `is_after_last_charge_expiry` as in §4.1 a.
@@ -154,9 +155,9 @@ Same three steps. Zipan computes carry-over in `AllMonthsWithCarryover` (1253-12
 - `FinalResult` (1290-): add `g.is_after_last_charge_expiry,`.
 - Final `SELECT` (1399-1400): add `AND is_after_last_charge_expiry = 0`.
 
-### 4.4 Not in this design: B2C last charges (if D-2 = yes)
+### 4.4 Not in this design: B2C last charges (out of scope: D-2 = no, decided by Kuroda-san)
 
-A B2C charge has no order number, so `is_last_charge_in_order` is always 0 for it. Its end-month expiry comes from `is_last_charge_month` + `charge_in_past` + ticket end (783-789) or the lookahead branch. A B2C version of R-1 would need a new "expired in an earlier month" test, for example from the previous row of the same charge. That interacts with ASC-311: inside the query, an early-expiry month still shows expiry before `correctPrematureExpiry` reverses it after insert, so a previous-row test would drop rows it should keep. This needs its own design and test cases. Recommend a follow-up ticket if D-2 = yes.
+A B2C charge has no order number, so `is_last_charge_in_order` is always 0 for it. Its end-month expiry comes from `is_last_charge_month` + `charge_in_past` + ticket end (783-789) or the lookahead branch. A B2C version of R-1 would need a new "expired in an earlier month" test, for example from the previous row of the same charge. That interacts with ASC-311: inside the query, an early-expiry month still shows expiry before `correctPrematureExpiry` reverses it after insert, so a previous-row test would drop rows it should keep. This needs its own design and test cases. Kuroda-san decided D-2 = no, so no follow-up is needed (kept here as background).
 
 ## 5. Files and copies
 
@@ -216,9 +217,9 @@ Every other row: no change, **except** monthly shifts on charges with a double-c
 
 | Task | Who | Est. |
 |---|---|---|
-| Fix 2 in 4 copies + ASC-157 comment | Dev A (Throy-san) | 0.5 d |
-| Fix 1 in Bizmates (+ Zipan if D-1) in both files | Dev B | 0.5 d |
-| DEV04 runs and diffs (§7 steps 2–5) | Dev A + B | 1–1.5 d |
+| Fix 2 in 4 copies + ASC-157 comment (ASCI-35) | Dev A (Throy-san) | 0.5 d |
+| Fix 1 in Bizmates and Zipan in both files (ASCI-36) | Dev B (TBD) | 0.5 d |
+| DEV04 runs and diffs (§7 steps 2–5; ASCI-37) | Throy-san runs, Glenn-san checks | 1–1.5 d |
 | DEV04 test data + QA | Glenn-san | 1.5–2.5 d |
 | Review + fix round + release | Lead | rest of buffer |
 
@@ -229,8 +230,8 @@ Total stays within the 6-day estimate.
 | Ticket | Pattern | Cases | Fixed by |
 |---|---|---|---|
 | ASCI-29 | Last order charge billed again in the next month | Bizmates 2906231, 3055177 (prod); 2782285, 2785060 (April) | **Fix 1** |
-| ASCI-29 (Zipan) | Same last-charge logic in the Zipan query | none found in prod | **Fix 1 if D-1 = yes** |
-| ASCI-29 (B2C) | Last charge without an order number with a late lesson | none known | **Not fixed (D-2)**; follow-up if wanted (§4.4) |
+| ASCI-29 (Zipan) | Same last-charge logic in the Zipan query | none found in prod | **Fix 1** (D-1 decided yes) |
+| ASCI-29 (B2C/B2E) | Last charge without an order number with a late lesson | none (Kuroda-san: ticket validity = charge period, booking checks validity; no prod case May–Nov) | Not needed (D-2 = no) |
 | ASCI-30 | Zipan ended charge re-billed | 14333, 14334 | — (closed 12-09: DEV04 data artifact) |
 | ASCI-31 | Reverted (status 0) row counted next to the valid row | Bizmates 2784950, 2889463, 3073269; Zipan 12114 | **Fix 2** |
 | ASCI-31 | Ticket with only status 0 rows | none found in prod | **Fix 2** (`status = 1`) |
