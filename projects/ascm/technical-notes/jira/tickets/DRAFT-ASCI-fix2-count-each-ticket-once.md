@@ -1,6 +1,8 @@
-# ASCI-XXX — [CR] Monthly batch: count each ticket once (fix 2 for ASCI-31 / 32 / 33)
+# ASCI-35 — [CR] Monthly batch: count each ticket once (fix 2 for ASCI-31 / 32 / 33)
 
-> **Draft, not created in JIRA yet (2026-12-11).** Replace `ASCI-XXX` with the real key everywhere once created. This file is the source of record; the JIRA ticket carries the same content (this Jira renders Markdown).
+> **Created in JIRA 2026-12-11 as [ASCI-35](https://bizmates.atlassian.net/browse/ASCI-35)** (Task under ASCI-15). This file is the source of record. In Jira the dev handover prompt is in the description (section "Dev handover prompt"), because Jira comments break underscores in code blocks.
+
+> **Draft, not created in JIRA yet (2026-12-11).** Replace `ASCI-35` with the real key everywhere once created. This file is the source of record; the JIRA ticket carries the same content (this Jira renders Markdown).
 >
 > **Handover to the dev:** the paste-ready dev-Kiro prompt is `DRAFT-ASCI-fix2-dev-handover-prompt.md` (same folder). The dev follows that prompt so their Kiro works from the same sources.
 
@@ -9,8 +11,8 @@
 **Priority:** High
 **Assignee:** Throy-san
 **Target:** December release (working target 12/21, if a release on the code-freeze day is allowed)
-**Git:** base `feature/ASC/ASC-master` (= `main` `06d44a09`, updated by the Lead 2026-12-11) → `feature/ASC/ASCI-XXX-fix-2` → PR into `feature/ASC/ASC-master`
-**Order:** **fix 2 first.** Fix 1 (`feature/ASC/ASCI-YYY-fix-1`) branches after this PR is merged.
+**Git:** base `feature/ASC/ASC-master` (= `main` `06d44a09`, updated by the Lead 2026-12-11) → `feature/ASC/ASCI-35-fix-2` → PR into `feature/ASC/ASC-master`
+**Order:** **fix 2 first.** Fix 1 (`feature/ASC/ASCI-36-fix-1`) branches after this PR is merged.
 **Source (decisions):** `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/REF-01-Slack-Glenn-Kuroda-20261207-08.md` §11 (Kuroda-san 12-09 2:18 PM) and §18 (Accounting OK, 6:01 PM)
 **Design:** `.../20261207-monthly-plan-regression-tickets/DESIGN-01-fix1-fix2.md` §3
 **Related:** ASCI-31, ASCI-32, ASCI-33 (reported issues), ASCI-34 (DEV04 baseline), fix 1 ticket, DEV04 verify ticket
@@ -198,7 +200,7 @@ Expected values for the production cases: DESIGN-01 §6.
 
 ## Verification
 
-DEV04 only, through the DEV04 verify ticket (Throy-san runs, Glenn-san checks): merge `feature/ASC/ASCI-XXX-fix-2` into `deployment/dev04`, rerun 202605–202611, compare with the ASCI-34 baseline.
+DEV04 only, through the DEV04 verify ticket (Throy-san runs, Glenn-san checks): merge `feature/ASC/ASCI-35-fix-2` into `deployment/dev04`, rerun 202605–202611, compare with the ASCI-34 baseline.
 
 ## Dependencies / timing
 

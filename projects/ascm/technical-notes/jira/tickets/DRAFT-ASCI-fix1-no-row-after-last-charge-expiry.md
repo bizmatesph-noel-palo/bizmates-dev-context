@@ -1,6 +1,8 @@
-# ASCI-YYY — [CR] Monthly batch: no row for the last charge of an order after its end month (fix 1 for ASCI-29)
+# ASCI-36 — [CR] Monthly batch: no row for the last charge of an order after its end month (fix 1 for ASCI-29)
 
-> **Draft, not created in JIRA yet (2026-12-11).** Replace `ASCI-YYY` with the real key (and `ASCI-XXX` with the fix 2 key) once created. This file is the source of record; the JIRA ticket carries the same content (this Jira renders Markdown).
+> **Created in JIRA 2026-12-11 as [ASCI-36](https://bizmates.atlassian.net/browse/ASCI-36)** (Task under ASCI-15). This file is the source of record. In Jira the dev handover prompt is in the description (section "Dev handover prompt"), because Jira comments break underscores in code blocks.
+
+> **Draft, not created in JIRA yet (2026-12-11).** Replace `ASCI-36` with the real key (and `ASCI-35` with the fix 2 key) once created. This file is the source of record; the JIRA ticket carries the same content (this Jira renders Markdown).
 >
 > **Handover to the dev:** the paste-ready dev-Kiro prompt is `DRAFT-ASCI-fix1-dev-handover-prompt.md` (same folder).
 >
@@ -11,7 +13,7 @@
 **Priority:** High
 **Assignee:** TBD
 **Target:** December release (working target 12/21, if a release on the code-freeze day is allowed)
-**Git:** base `feature/ASC/ASC-master` **after the fix 2 PR (`feature/ASC/ASCI-XXX-fix-2`) is merged** → `feature/ASC/ASCI-YYY-fix-1` → PR into `feature/ASC/ASC-master`
+**Git:** base `feature/ASC/ASC-master` **after the fix 2 PR (`feature/ASC/ASCI-35-fix-2`) is merged** → `feature/ASC/ASCI-36-fix-1` → PR into `feature/ASC/ASC-master`
 **Source (decision):** `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/REF-01-Slack-Glenn-Kuroda-20261207-08.md` §18 (Accounting, Kuroda-san 12-09 6:01 PM)
 **Design:** `.../20261207-monthly-plan-regression-tickets/DESIGN-01-fix1-fix2.md` §4
 **Related:** ASCI-29 (reported issue), ASCI-34 (DEV04 baseline), fix 2 ticket, DEV04 verify ticket
@@ -190,7 +192,7 @@ Expected values for the production cases: DESIGN-01 §6.
 
 ## Verification
 
-DEV04 only, through the DEV04 verify ticket: merge `feature/ASC/ASCI-YYY-fix-1` into `deployment/dev04` **after** the fix-2-only run is done, rerun 202605–202611, compare with the fix-2-only run.
+DEV04 only, through the DEV04 verify ticket: merge `feature/ASC/ASCI-36-fix-1` into `deployment/dev04` **after** the fix-2-only run is done, rerun 202605–202611, compare with the fix-2-only run.
 
 ## Dependencies / timing
 

@@ -1,6 +1,8 @@
-# ASCI-XXX — Dev Handover Prompt (fix 2: count each ticket once)
+# ASCI-35 — Dev Handover Prompt (fix 2: count each ticket once)
 
-> **Purpose:** paste-ready context + instructions for the assigned dev's Kiro, so their session works from the same sources and applies the change exactly. Replace `ASCI-XXX` with the real key.
+> **Created in JIRA 2026-12-11 as [ASCI-35](https://bizmates.atlassian.net/browse/ASCI-35)** (Task under ASCI-15). This file is the source of record. In Jira the dev handover prompt is in the description (section "Dev handover prompt"), because Jira comments break underscores in code blocks.
+
+> **Purpose:** paste-ready context + instructions for the assigned dev's Kiro, so their session works from the same sources and applies the change exactly. Replace `ASCI-35` with the real key.
 >
 > **How to use:** open the accounting repo multi-root workspace (per `docs/workspace-setup.md`), create the branch below, then paste the prompt into a fresh Kiro session.
 
@@ -11,7 +13,7 @@
 ```
 git checkout feature/ASC/ASC-master
 git pull
-git checkout -b feature/ASC/ASCI-XXX-fix-2
+git checkout -b feature/ASC/ASCI-35-fix-2
 ```
 
 ---
@@ -22,7 +24,7 @@ git checkout -b feature/ASC/ASCI-XXX-fix-2
 Context load (ASCM monthly batch):
 Learn the agentic-toolkit and bizmates-dev-context, then read projects/ascm/project-context.md (section "Known issues (found 2026-12, ASCI-29…33)"), then learn the accounting repo accounting_related_system_for_freee.
 
-Task: ASCI-XXX — fix 2 for ASCI-31 / ASCI-32 / ASCI-33: in the monthly batch query, count each ticket once, in the month of its first counted lesson, using only valid evaluation rows (status = 1). Keep result 0 (drafts).
+Task: ASCI-35 — fix 2 for ASCI-31 / ASCI-32 / ASCI-33: in the monthly batch query, count each ticket once, in the month of its first counted lesson, using only valid evaluation rows (status = 1). Keep result 0 (drafts).
 
 Authoritative sources to read first (do not act from memory):
 - The ticket: projects/ascm/technical-notes/jira/tickets/DRAFT-ASCI-fix2-count-each-ticket-once.md (the "Changes to apply" section has the exact find / replace text)
@@ -52,5 +54,5 @@ Check after editing (read-only):
 - grep -n "EvaluationFilter ef" app/Libs/MonthlyRateCalculation*.php → only `FROM EvaluationFilter ef` inside EvaluationFirstPerTicket, 4 matches.
 - grep -n "e.status IN\|ef2.status IN" app/Libs/MonthlyRateCalculation*.php → must return nothing. The 8 `sp.status IN (0, 1)` lines (4 per file) stay.
 
-Then commit, push feature/ASC/ASCI-XXX-fix-2, and open a PR into feature/ASC/ASC-master. Verification happens on DEV04 through the DEV04 verify ticket.
+Then commit, push feature/ASC/ASCI-35-fix-2, and open a PR into feature/ASC/ASC-master. Verification happens on DEV04 through the DEV04 verify ticket.
 ```

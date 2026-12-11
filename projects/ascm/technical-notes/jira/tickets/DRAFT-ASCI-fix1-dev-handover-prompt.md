@@ -1,6 +1,8 @@
-# ASCI-YYY — Dev Handover Prompt (fix 1: no row after the last charge's end month)
+# ASCI-36 — Dev Handover Prompt (fix 1: no row after the last charge's end month)
 
-> **Purpose:** paste-ready context + instructions for the assigned dev's Kiro, so their session works from the same sources and applies the change exactly. Replace `ASCI-YYY` (this ticket) and `ASCI-XXX` (fix 2) with the real keys.
+> **Created in JIRA 2026-12-11 as [ASCI-36](https://bizmates.atlassian.net/browse/ASCI-36)** (Task under ASCI-15). This file is the source of record. In Jira the dev handover prompt is in the description (section "Dev handover prompt"), because Jira comments break underscores in code blocks.
+
+> **Purpose:** paste-ready context + instructions for the assigned dev's Kiro, so their session works from the same sources and applies the change exactly. Replace `ASCI-36` (this ticket) and `ASCI-35` (fix 2) with the real keys.
 >
 > **How to use:** wait until the fix 2 PR is merged into `feature/ASC/ASC-master`, create the branch below, then paste the prompt into a fresh Kiro session. Check the ticket's D-1 line (Zipan yes / no) first.
 
@@ -11,7 +13,7 @@
 ```
 git checkout feature/ASC/ASC-master
 git pull
-git checkout -b feature/ASC/ASCI-YYY-fix-1
+git checkout -b feature/ASC/ASCI-36-fix-1
 ```
 
 ---
@@ -22,7 +24,7 @@ git checkout -b feature/ASC/ASCI-YYY-fix-1
 Context load (ASCM monthly batch):
 Learn the agentic-toolkit and bizmates-dev-context, then read projects/ascm/project-context.md (section "Known issues (found 2026-12, ASCI-29…33)"), then learn the accounting repo accounting_related_system_for_freee.
 
-Task: ASCI-YYY — fix 1 for ASCI-29: in the monthly batch query, do not output any row for the last charge of an order in the months after its end month (its remaining tickets were already expired in the end month).
+Task: ASCI-36 — fix 1 for ASCI-29: in the monthly batch query, do not output any row for the last charge of an order in the months after its end month (its remaining tickets were already expired in the end month).
 
 Zipan scope (D-1): [fill in from the ticket: "Bizmates only" or "Bizmates and Zipan"].
 
@@ -54,5 +56,5 @@ Check after editing (read-only):
 - Diff generateBizmatesQuery() and generateZipanQuery() between the Final and Pre files: they must still match (only the existing trailing-space difference in a Bizmates comment).
 - grep -c "is_after_last_charge_expiry" in each file → 3 (Bizmates only) or 7 (Bizmates + Zipan).
 
-Then commit, push feature/ASC/ASCI-YYY-fix-1, and open a PR into feature/ASC/ASC-master, mentioning the fix 2 ticket key. Verification happens on DEV04 through the DEV04 verify ticket, after the fix-2-only run.
+Then commit, push feature/ASC/ASCI-36-fix-1, and open a PR into feature/ASC/ASC-master, mentioning the fix 2 ticket key. Verification happens on DEV04 through the DEV04 verify ticket, after the fix-2-only run.
 ```
