@@ -1,5 +1,7 @@
 # ASCI-35 — [CR] Monthly batch: count each ticket once (fix 2 for ASCI-31 / 32 / 33)
 
+> **Status 2026-12-14:** Done in Jira; `feature/ASC/ASCI-35-fix-2` merged into `feature/ASC/ASC-master` (PR #339, `790d2ca6`). DEV04 deploy branch `feature/dev04/ASCI-35-fix-2`.
+
 > **Created in JIRA 2026-12-11 as [ASCI-35](https://bizmates.atlassian.net/browse/ASCI-35)** (Task under ASCI-15). This file is the source of record. In Jira the dev handover prompt is in the description (section "Dev handover prompt"), because Jira comments break underscores in code blocks.
 
 > **Draft, not created in JIRA yet (2026-12-11).** Replace `ASCI-35` with the real key everywhere once created. This file is the source of record; the JIRA ticket carries the same content (this Jira renders Markdown).

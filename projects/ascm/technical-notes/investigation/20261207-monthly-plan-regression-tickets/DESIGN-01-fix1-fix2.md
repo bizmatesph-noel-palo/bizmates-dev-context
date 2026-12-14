@@ -218,7 +218,7 @@ Every other row: no change, **except** monthly shifts on charges with a double-c
 | Task | Who | Est. |
 |---|---|---|
 | Fix 2 in 4 copies + ASC-157 comment (ASCI-35) | Dev A (Throy-san) | 0.5 d |
-| Fix 1 in Bizmates and Zipan in both files (ASCI-36) | Dev B (TBD) | 0.5 d |
+| Fix 1 in Bizmates and Zipan in both files (ASCI-36) | Throy-san | 0.5 d |
 | DEV04 runs and diffs (§7 steps 2–5; ASCI-37) | Throy-san runs, Glenn-san checks | 1–1.5 d |
 | DEV04 test data + QA | Glenn-san | 1.5–2.5 d |
 | Review + fix round + release | Lead | rest of buffer |

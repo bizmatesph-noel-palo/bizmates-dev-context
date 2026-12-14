@@ -11,7 +11,7 @@
 **Type:** Task
 **Parent:** ASCI-15 ([Ops] — DEV04, Investigations, Debugging & Deployment)
 **Priority:** High
-**Assignee:** TBD
+**Assignee:** Throy-san (assigned in Jira by 12-14; In Progress)
 **Target:** December release (working target 12/21, if a release on the code-freeze day is allowed)
 **Git:** base `feature/ASC/ASC-master` **after the fix 2 PR (`feature/ASC/ASCI-35-fix-2`) is merged** → `feature/ASC/ASCI-36-fix-1` → PR into `feature/ASC/ASC-master`
 **Source (decision):** `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/REF-01-Slack-Glenn-Kuroda-20261207-08.md` §18 (Accounting, Kuroda-san 12-09 6:01 PM)
