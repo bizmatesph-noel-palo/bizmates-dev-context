@@ -128,7 +128,9 @@ php artisan command:MonthlyRateCalculationPreCommand 2026-03-01
 php artisan command:DailyRateCalculationPreCommand 2026-03-01
 ```
 
-### `send.sh` — Runs on approximately the 3rd business day of each month at 00:00
+### `send.sh` — Runs at 18:00 JST on the 2nd business day of each month (from 2026-12-02)
+
+> **Schedule change — [DEVOPS-7251](https://bizmates.atlassian.net/browse/DEVOPS-7251), deployed to production 2026-11-13** (requested by Accounting via Kuroda-san; Redmine #12456). The Final (確定) batch moved from ~3rd business day at 00:00 to **18:00 JST on the 2nd business day**, starting 2026-12-02. Run dates (Harvey-san, 2026-11-13): 2026-12-02, 2027-01-05, 02-02, 03-02, 04-02, 05-07, 06-02, 07-02, 08-03, 09-02, 10-04, 11-02, 12-02. Still fixed day-of-month cron lines (`0 18 <day> <month> *`), re-entered each year. **Not verified by us:** that `MonthlyRateCalculationCommand` still runs before `SendJournalsDataCommand` inside `send.sh`, and that `pre.sh` (1st at 06:00) is unchanged. The cron listing below is the **previous** schedule, kept for reference.
 
 ```bash
 # Execution order matters:
@@ -138,13 +140,32 @@ php artisan command:SendJournalsDataCommand 2026-03-01
 
 ### Cron Schedule (Production)
 
-The `send.sh` dates are manually configured per year because the 3rd business day varies by month (weekends/holidays shift it). The schedule must be updated by the end of December for the following year.
+The `send.sh` dates are manually configured per year because the business day varies by month (2nd business day from 2026-12; 3rd before) (weekends/holidays shift it). The schedule must be updated by the end of December for the following year.
+
+**New production cron (DEVOPS-7251, Harvey-san's comment 2026-11-13; JST; script path not shown in the comment):**
+
+```
+0 18 5 1 *    # Jan → 5th   (2027-01-05)
+0 18 2 2 *    # Feb → 2nd
+0 18 2 3 *    # Mar → 2nd
+0 18 2 4 *    # Apr → 2nd
+0 18 7 5 *    # May → 7th
+0 18 2 6 *    # Jun → 2nd
+0 18 2 7 *    # Jul → 2nd
+0 18 3 8 *    # Aug → 3rd
+0 18 2 9 *    # Sep → 2nd
+0 18 4 10 *   # Oct → 4th
+0 18 2 11 *   # Nov → 2nd
+0 18 2 12 *   # Dec → 2nd   (2026-12-02 first run)
+```
+
+> **Status (checked in JIRA 2026-12-01):** DEVOPS-7251 is **Done** (resolved 2026-11-19, Harvey Tapang; reporter Patrick-san). The ticket's scope #3 (verify upstream data is ready before 18:00) has **no confirming comment**, and the cron lines do not show which script or command order runs. **Owner: DevOps.** Open checks (on the ASCA / ASCI release-plan checklist): `send.sh` still runs `MonthlyRateCalculationCommand` before `SendJournalsDataCommand`; `pre.sh` (1st, 06:00) unchanged. The lines have no year — the 2028 dates must be re-entered by the end of 2027.
 
 ```
 # pre.sh — 1st of every month at 06:00
 00 06 01 * * /home/imasuoka/work/bizmates_accounting/pre.sh
 
-# send.sh — ~3rd business day per month at 00:00
+# send.sh — PREVIOUS schedule (~3rd business day at 00:00), replaced by DEVOPS-7251 from 2026-12-02
 00 00 06 01 * /home/imasuoka/work/bizmates_accounting/send.sh   # Jan → 6th
 00 00 03 02 * /home/imasuoka/work/bizmates_accounting/send.sh   # Feb → 3rd
 00 00 03 03 * /home/imasuoka/work/bizmates_accounting/send.sh   # Mar → 3rd
