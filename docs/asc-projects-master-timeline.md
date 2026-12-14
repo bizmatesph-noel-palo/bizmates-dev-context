@@ -34,9 +34,16 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-12-10)
+## ⚠️ Status / Actuals (as of 2026-12-14)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-14 (week of 12/7 closed: ASCI-29…33 fix designed and ticketed; ASCA / ASCI release window opens)
+
+- **ASCI-29…33 fix:** design `DESIGN-01` done; tickets **ASCI-35** (fix 2, Throy-san), **ASCI-36** (fix 1, owner TBD; Bizmates + Zipan, order charges only per Kuroda-san), **ASCI-37** (DEV04 verify), **ASCI-34** (DEV04 baseline, in progress). Branches from `feature/ASC/ASC-master` (updated to `main` 12-11), independent of the ASCA / ASCI release. No code yet: planned coding 12/10–12/11 slipped to 12/14 onward. Estimate about 6 days; target release 12/21 if a release on the code-freeze day is allowed.
+- **ASCA / ASCI release 12/14–12/17 (tentative):** QA regression ended 12/11 with no ASCA / ASCI bugs recorded. ASCA-master / ASCI-master updated from `main` (STRP-4) on 12-11; ASCI-master = `deployment/dev04`. **Release prep not started** (release plan, Miyachi-san's sign-off, `send.sh` order, `effective_from`, Soli-san's OK).
+- **Code freeze:** 12/18 in this timeline vs 12/21 per Kuroda-san; to confirm (Patrick-san asking Soli-san).
+- **Unchanged:** ASCH release in January (testing only); B2B paused, week-of-1/11 target to recheck; one-day overhang → separate ticket.
 
 ### Snapshot — 2026-12-10 (ASCI-29…33 fix takes priority over ASCH; December release target; B2B paused)
 
