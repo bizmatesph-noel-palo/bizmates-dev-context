@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Document type** | Domain Knowledge (system reference) |
-| **Date** | 2026-08-14 (Created) · 2026-08-28 (product_id changes) · 2026-10-15 (synced to actual dev04 CAP/CIP seeders: product_type O-10 resolved, reference prices corrected to tax-excl, CIP no-engine per REF-CIP-05) · 2026-11-24 (CIP conversion + pairing described; B2B CAP/CIP detection row; immediate-REST pairing rule; `effective_from` flagged) |
+| **Date** | 2026-08-14 (Created) · 2026-08-28 (product_id changes) · 2026-10-15 (synced to actual dev04 CAP/CIP seeders: product_type O-10 resolved, reference prices corrected to tax-excl, CIP no-engine per REF-CIP-05) · 2026-11-24 (CIP conversion + pairing described; B2B CAP/CIP detection row; immediate-REST pairing rule; `effective_from` flagged) · 2026-12-15 (B2B rule → `mst_plan.contract_type = 1`; plans 1020 / 1021 / 1024 / 1025 not in production `mst_plan`, ASCI-38) |
 | **Author** | Noel Palo |
 | **Assisted by** | Kiro |
 | **Status** | Active |
@@ -181,6 +181,8 @@ New plans bundling Coaching + App. App charges at ¥0 (companion). **ASC allocat
 | 1026 | L15mo + FVP + C15 + App | ¥37,400 | 29 + 10011 + 10005 + 10022 | 15min | ¥0 |
 | 1027 | L15mo + FVP + C30 + App | ¥57,200 | 29 + 10011 + 10015 + 10022 | 30min | ¥0 |
 
+> **Not in production `mst_plan` (2026-12-15):** plans **1020, 1021, 1024, 1025** (L75 / L100) did not appear in a `plan_id BETWEEN 1016 AND 1032` query on Bizmates production (ASCI-38 Q3, Cristoff-san). They are still cases in `CoachingAndAppPlanEnum` (accounting repo) — harmless, since no charge can carry a plan that does not exist. Whether they were dropped from the catalog or are still to be created was not checked.
+>
 > **App product_id = 10022** (changed from 10021 on 2026-08-19). Package prices above are tax-inclusive and match the `coaching-app-plans-db` seeder catalog (PO-confirmed). The App is a ¥0 companion in every bundle; its ¥3,618 tax-excl standalone value lives only at `mst_new_price_listing` price_flag 2 for accounting (see reference-price table below).
 
 **Upstream project:** CAP (Coaching and App Plan)  
@@ -281,7 +283,7 @@ Formula (CAP only): `P_app = floor(N × L_app / (L_coaching + L_app))`, `P_coach
 | Zipan monthly | `ZipanMonthlyPlanEnum::exists($productId)` | ZipanUtil (skip in daily rate) |
 | CAP bundles | `CoachingAndAppPlanEnum::exists($planId)` (plans 1016–1027) + App anchor `product_id = 10022` | RevenueAllocationService (CAP only) |
 | CIP bundles | **Not engine-detected (REF-CIP-05).** ASCI pairs the Coaching Intensive 10025 + App 10022 charges of plans 1028–1032 (`CipBundlePairing`, `start_date` only, refunds excluded) for the conversion and refund split | ASCI (`CommonUtil::createDailyRateCalculation()` path) |
-| B2B CAP / CIP | **Not detected today** — detection gates on plan_id 1016–1032; B2B uses company plan_ids (≥ 20000000). Planned rule: plan_id ≥ 20000000 + product combination + App present | B2B CAP/CIP extension (release planned week of 2027-01-11, tentative) — see `account-types.md` |
+| B2B CAP / CIP | **Not detected today** — detection gates on plan_id 1016–1032; B2B uses company / department-course plans. Planned rule (**changed 2026-12-03**): the plan's `mst_plan.contract_type = 1` + product combination + App present (not a `plan_id` range; Admin can type any plan ID). Prod 2026-12-15: plans 1016–1032 are `contract_type = 0`; 14,663 plans are `1` | B2B CAP/CIP extension (release planned week of 2027-01-11, tentative) — see `account-types.md` |
 | Excluded from proration | `NotDailyCalculationProductType` config (product_type 8) | CommonUtil (full amount at start_date) |
 
 ---
