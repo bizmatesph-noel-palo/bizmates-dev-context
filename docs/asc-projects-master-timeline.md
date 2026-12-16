@@ -34,9 +34,18 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-12-14)
+## ⚠️ Status / Actuals (as of 2026-12-16)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-16 (both ASCI-29…33 fixes on DEV04 and passing run 2; release date open; B2B round 2 in preparation; ASCH = no separate release)
+
+- **ASCI-29…33 fix:** **ASCI-35** (fix 2) Done, merged (PR #339) and on DEV04 (PR #341, 12-14). **ASCI-36** (fix 1) merged into ASC-master (PR #340, 12-15 11:22) and `deployment/dev04` (PR #342, 12-15 14:01); Jira still In Progress. ASCI-34 (baseline) Done. **DEV04 run 2 (Throy-san, 12-16 10:58, exeDate 0201–1201): ASCI-29 fixed** (the 4 next-month rows are gone, −4 rows, −21,978 JPY, nothing else changed), ASCI-31 / 32 / 33 identical to run 1, controls unchanged. Open: Glenn-san's retest; ASCI-36 Zipan question (D-1; not testable on DEV04); PRE vs SEND row-by-row diff; ASCI-37 closure; Kiro has not reviewed the ASCI-35 / 36 code.
+- **ASCA / ASCI release:** no release PR or release-branch activity in git (`release/ASC/production` `15ff3a56` 09-24, `main` `06d44a09` 10-22). Date 12/17 (this timeline) vs 12/21 (Kuroda-san / Glenn-san, "the ASCx release") and code freeze 12/18 vs 12/21 still to settle; Patrick-san on leave 12-15, Jasser-san covering. Release plan, LDRM ticket, Miyachi-san's sign-off, `send.sh` order (DEVOPS-7251), Soli-san's OK: not started.
+- **B2B (paused as a build since 12-07; G1 round 2 in preparation):** ASCI-38 (Cristoff-san, production read-only, 12-15) confirmed Kuroda-san's scope rule (`mst_plan.contract_type = 1`; plans 1016–1032 = 0; 14,663 B2B plans) and found one real paid B2B CIP order (student 308126, plan 20024605, order 100317741, 3 × 36,575, created 12-03, no App charge). Needs: Q6, Lead's Req 6.2 / Req 8 decisions, Confluence refresh, round-2 message to Kuroda-san. **Week-of-1/11 target needs a recheck:** 20 pd against the working days left (12/16–12/18, 12/21–12/23, 12/28–12/29, then 1/4–1/8) while the fix, the 12/21 release and ASCH testing use the same people.
+- **ASCH 2027:** **no separate release** (no ASCH-specific code; Kuroda-san 12-11). It runs on the ASCA / ASCI code that ships on 12/21. Per the 12-11→12-14 thread (REF-ASCH2027-05): testing starts **after 12/21**, Daily + Monthly CSV, dev04 only; **HCI-master synced to dev04 after 12/21** (bizmates.jp, MBTI_backend, MBTI_frontend + HCI DB migrations) so the Honki list has 10022 / 10025; before the sync dev04 covers P1, P4, P8, P10, P11, P12 and controls. Any ASCH bug found goes to January with B2B (no time before 12/21). **Lead's proposal 12-16 (not agreed):** start ASCH testing this week; needs Kuroda-san's and Glenn-san's OK (his request protects the final ASCx testing and the ASCI / ASCA B2B data on dev04). **Ticket drafted** for Cristoff-san: CDB / HCI branches and commands needed for the ASCH test data (not created yet, MCP disconnected).
+- **Branch flow (Lead, 12-16):** no cross-project merges unless it is a code dependency or a large conflict is likely; DEV04 and release merges are done per master (ASC / ASCA / ASCI → DEV04 deployment branch; ASC / ASCA / ASCI → `release/ASC/production` → `main`). Details and the branch-name check (`deployment/ASC/dev04` does not exist, `deployment/dev04` does): `projects/ascm/project-context.md` → "Branching and Deployment Flow".
+- **Unchanged:** one-day overhang → separate ticket; first CAP production month to confirm (2026-12 per ASCA-94 vs 202701).
 
 ### Snapshot — 2026-12-14 (week of 12/7 closed: ASCI-29…33 fix designed and ticketed; ASCA / ASCI release window opens)
 

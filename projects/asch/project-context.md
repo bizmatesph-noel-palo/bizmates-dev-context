@@ -25,6 +25,18 @@
 
 ---
 
+## Current State — NEW ASCH 2027 (as of 2026-12-16)
+
+> The sections below describe the canceled 2026 ASCH. For the 2027 Honki campaign the current facts are:
+
+- **Testing only, no separate release.** There is no ASCH-specific code: the ASCA / ASCI code already covers the behavior, including the corrected shareholder-benefit refund split (Kuroda-san, 2026-12-11). ASCH runs on the ASCA / ASCI code of the 12/21 release. If testing finds nothing, nothing more is released; if it finds a bug, the fix cannot go before 12/21 and is released in January with B2B (the first half-price charges are processed by the February batch, so a week-of-1/11 fix is in time — 11-25 note). The 11-25 decision stands: ASCH issues do not block the ASCA / ASCI release. Residual risk: ASCA / ASCI go live with ASCH not yet validated.
+- **Timing (thread 12-11 → 12-14, `technical-notes/research/ASCH-2027/REF-ASCH2027-05-Slack-Shareholder-TestData-20261211-14.md`):** testing starts **after the 12/21 release** (Kuroda-san, to protect the final ASCx testing and the ASCI / ASCA B2B data on dev04). Outputs: Daily + Monthly CSV only (Monthly for P9). dev04 only (ASC is not on dev05). **HCI-master synced to dev04 after 12/21** — bizmates.jp, MBTI_backend, MBTI_frontend + HCI DB migrations — so the dev04 Honki list gets 10022 and 10025. **Lead's proposal 12-16 (not agreed):** start testing this week; needs Kuroda-san's and Glenn-san's OK.
+- **What dev04 can cover before the HCI sync:** P1, P4, P8 (CAP and CIP, except lesson-bundled CIP 1029–1032), P10, P11, P12 and the controls. **After the sync:** P2, P3, P5, P9 (CAP 6th month), P3 CIP, P6, P7, lesson-bundled CIP refund.
+- **Expected values:** workbook for P2, P4–P7, P9–P12; requirements page §4.4 / §4.4b / §5 (AFH 4879155203 and the corrected page `wiki/x/AwDSIgE`) for P1, P3, P8; normal ASCA / ASCI booking for the controls. Glenn-san's P8 CAP shareholder values (30-min plan −19,800 → Coaching −17,991 / App −1,809) fit the same split rule as the code test's 15-min example (−16,486 / −3,314), by hand calculation; the rounding line in `RefundAppRowWriter` is not yet read.
+- **Open:** Cristoff-san ticket to identify the CDB / HCI branches and the commands for the test data (draft: `technical-notes/jira/tickets/DRAFT-ASCI-asch-prereq-cdb-hci-branches-and-commands.md`); who raises the HCI-sync request with DevOps; ASCH test cases and Kiro docs update; confirm with HCI whether the CAP 6th month needs App 10022 in the Honki list; REF-ASCH2027-04 (11-24 page) still not captured; corrected page AwDSIgE not readable by the Atlassian MCP (outside `CONFLUENCE_SPACES_FILTER`).
+
+---
+
 ## What ASCH Is
 
 **ASCH (ASC Honki Set)** adds a revenue proration batch to the existing ASC accounting system. It calculates how to allocate bundled payments across 3 products (Lesson, Coaching, App) for students enrolled in the Honki Set campaign, then sends adjustment journal entries to Freee representing the difference between the prorated amount and what ASC already booked.

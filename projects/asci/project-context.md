@@ -90,6 +90,15 @@ CIP refunds are booked as one negative on the **Coaching Intensive charge** (Adm
 
 ---
 
+## Current State (as of 2026-12-16)
+
+- **Code and QA:** ASCI Coding (ASCI-11) merged and on DEV04; QA regression ended 12-11 with no ASCA / ASCI bugs recorded. The ASCI-29…33 monthly-batch issues are in base ASCM code and are fixed separately (ASCI-35 fix 2 Done, ASCI-36 fix 1 merged; DEV04 run 2 passed 12-16; tickets sit under ASCI-15). ASCI-master = `deployment/dev04` as of 12-11; ASCA-94 (reference-price start 2026-12-01) merged into ASCI-master 12-14 (`f751f7ff`).
+- **Release:** with ASCA, no release PR yet; date 12/17 vs 12/21 and code freeze open. First CIP production data in the 202701 batch (early February).
+- **B2B CIP (ASCI Spec 02, G1 round 2 pending):** scope = `mst_plan.contract_type = 1` + 10025 + 10022 + App-present rule (shared rule from ASCA Spec 03). Production check 12-15 (ASCI-38): **3 Coaching Intensive (10025) charges on B2B plan 20024605 = one paid order (student 308126, order 100317741, 3 × 36,575, created 12-03), no App charge** — without an App 10022 the B2B conversion leaves it unconverted. Questions for Kuroda-san: early case? 50% price intended? add App? January handling if B2B misses the 202701 batch.
+- **ASCH:** no separate release; CIP cases (10025 / 10022 on the Honki list) need HCI on dev04, synced after 12/21.
+
+---
+
 ## Decisions & open items
 
 **CIP-refund home — ✅ CONFIRMED inside ASCI-01** (Kuroda-san G1 feedback, REF-CIP-09, 2026-10-22): "specify and implement the CIP refund split inside ASCI-01." ASCI stays one spec. (Was the explicit G1 question.)

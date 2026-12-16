@@ -84,6 +84,8 @@ Found in the ASCI QA regression (Glenn-san, 12-07) but in **base ASCM code**: th
 | Day 1–2 early expiry, before ASC-311 reached `main` (May cases) | Lookahead branch of `is_ticket_expiry_month`; ASC-301 / ASC-311 reached `main` only on 7/23 | Already fixed for runs after 7/23; May rows stay as booked |
 | One-day end-date overhang (Zipan PayPal, DEV04) | Lookahead and the next-month row use `trn_student_product.end_date`; ASC-311's correction filters on `trn_charge.end_date` | Proposed as a separate ticket |
 
+**Status 2026-12-16:** fix 2 = **ASCI-35** (Done; commit `733976c1`, ASC-master PR #339 `790d2ca6`, DEV04 PR #341); fix 1 = **ASCI-36** (commit `66ec13fd`, ASC-master PR #340 `71edb1dd`, DEV04 PR #342 `a5d3a67f`, 12-15; Jira In Progress); baseline ASCI-34 Done; verify ASCI-37 pending. **DEV04 run 1** (fix 2 only, exeDate 0201–1201): ASCI-31 / 32 / 33 charges OK, ASCI-29 still double-billed (expected). **DEV04 run 2** (fix 1 + fix 2, Throy-san 12-16): ASCI-29's four next-month rows gone (Bizmates charges 2906231, 3055177, 2782285, 2785060); monthly rows 12,602 → 12,598, paid total −21,978 JPY (= 1,320 + 9,240 + 2,640 + 8,778), 0 rows added, 0 values changed; ASCI-31 / 32 / 33 and the controls 3064794 / 3064745 / 3065690 identical to run 1. **Not covered:** the Zipan side of fix 1 (D-1; no Zipan ASCI-29 case on DEV04, and the ASCI-36 commit has no Zipan-specific code — to confirm with Throy-san); PRE vs SEND not compared row by row. Code of ASCI-35 / 36 not yet reviewed by Kiro.
+
 Notes: the Final batch only inserts (no delete per month), so a rerun on production duplicates rows. Zipan's evaluation insert check ignores drafts (result 0). The June 2026 Final rows for 11 charges were corrected by hand on 7/3 under DEVOPS-6115.
 
 ### Multi-Tenancy
@@ -102,6 +104,37 @@ Notes: the Final batch only inserts (no delete per month), so a rerun on product
 | Monthly rate (Pre) | `log_monthly_rate_calculation_pre` | `log_monthly_rate_calculation_pre` | ⚠️ NO suffix |
 
 **Rule:** Always verify table names from model `$table` property. Never pattern-match.
+
+---
+
+## Branching and Deployment Flow (accounting repo; Lead, 2026-12-16)
+
+**Rule 1 — no cross-project merging.** Nothing in an ASCx project repo (ASCM / ASCA / ASCI / ASCH) pulls or merges another project's code, unless it is a real code dependency or a large code conflict is likely. Example of a dependency: ASCI pulls ASCA (ASCA-master is already in ASCI-master, verified 12-16); a B2B CIP branch pulls the B2B CAP branch. Shared logic is built in ASCA and pulled into ASCI (Lead, 11-24).
+
+**Rule 2 — DEV04:** each project master is merged into the DEV04 deployment branch on its own:
+
+```
+feature/ASC/ASC-master   → deployment/ASC/dev04
+feature/ASCA/ASCA-master → deployment/ASC/dev04
+feature/ASCI/ASCI-master → deployment/ASC/dev04
+```
+
+**Rule 3 — release:** each project master is merged into the release branch on its own, then the release branch into main:
+
+```
+feature/ASC/ASC-master   → release/ASC/production
+feature/ASCA/ASCA-master → release/ASC/production
+feature/ASCI/ASCI-master → release/ASC/production
+release/ASC/production   → main
+```
+
+**Fix branches (ASCI-35 / 36 pattern):** `feature/ASC/ASCI-XXX-fix-N` from ASC-master → PR into ASC-master → release/ASC/production → main. For DEV04: merge it into `feature/dev04/ASCI-XXX-fix-N`, PR into the DEV04 deployment branch (as done for ASCI-35 PR #341 and ASCI-36 PR #342).
+
+**Branch name check (git fetch, 2026-12-16):** the accounting repo has **`deployment/dev04`**, `deployment/dev10`, `deployment/production` and `release/ASC/production`. **There is no `deployment/ASC/dev04`.** The docs use the existing `deployment/dev04` for it until the Lead confirms whether a new branch is meant.
+
+**State on 2026-12-16 (accounting repo):** ASCA-master is contained in ASCI-master; ASC-master is **not** contained in ASCA-master or ASCI-master (it carries the ASCI-35 / 36 fixes); none of the three masters is an ancestor of `deployment/dev04` (DEV04 got the fixes through the `feature/dev04/…` PRs and the 11-13 / 12-11 syncs). At release, merging ASCI-master also brings ASCA-master, so the merge order and the overlap with ASC-master (monthly batch files) should be checked in the release plan.
+
+**Not an ASCx repo, so not covered by these rules:** HCI / CDB code in bizmates.jp, MBTI_backend, MBTI_frontend and ls-database-migrations. For ASCH testing, DevOps syncs HCI-master to dev04 in those repos; the accounting repo needs nothing from HCI.
 
 ---
 
