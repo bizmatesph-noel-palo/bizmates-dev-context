@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Document type** | Investigation Report (evidence register for two spec drafts) |
-| **Status** | Done — register + grounding check of both drafts (§6); **updated 2026-12-07 for Kuroda-san's G1 round-1 feedback (§7)** |
+| **Status** | Done — register + grounding check of both drafts (§6); **updated 2026-12-07 for Kuroda-san's G1 round-1 feedback (§7)**; **updated 2026-12-16 for the production check ASCI-38 (R-28, R-29; §8)** |
 | **Date** | 2026-12-02 |
 | **Author** | Noel Palo, Lead |
 | **Assisted by** | **Kiro — code and spec reading, source matching and the grounding check were done by Kiro**; reviewed by the Lead |
@@ -76,8 +76,8 @@ Not changed by B2B: Spec 01 Req 6.3 (group by `student_id`, `order_no`, `plan_id
 | # | Rule / fact | Source | Status |
 |---|---|---|---|
 | R-1 | B2B plan range: `plan_id ≥ 20000000` + product combination; **no `contract_type` filter** (first request said ≥ 30000000; corrected). **Superseded by R-21 for the scope rule (2026-12-03); the no-contract_type-filter part still holds for `trn_charge` / the student** | [K-1119b] item 1; [CF §0.1 #1] | Reported (decision) — partly superseded |
-| R-2 | Production `mst_plan`: B2B department-course plans 20000001–20024537 (14,545); B2B2C 30000001–30013186 (3,204); outliers 10005951 (below range) and 2001378011 | [CF §0.2 Q1-a, Q1-b, Q1-d] | Reported (prod query by Cristoff-san) |
-| R-3 | 0 charges with 10022 / 10025 on plan_id ≥ 20000000 (B2B CAP/CIP not sold yet) | [CF §0.2 Q1-e], 2026-11-20 | Reported |
+| R-2 | Production `mst_plan`: B2B department-course plans 20000001–20024537 (14,545); B2B2C 30000001–30013186 (3,204); outliers 10005951 (below range) and 2001378011. **Updated 2026-12-15 → see R-28** | [CF §0.2 Q1-a, Q1-b, Q1-d] | Reported (prod query by Cristoff-san, 11-20) — superseded by R-28 |
+| R-3 | 0 charges with 10022 / 10025 on plan_id ≥ 20000000 (B2B CAP/CIP not sold yet). **Re-checked 2026-12-15 on `contract_type = 1` plans: 10022 = 0, 10025 = 3 (one order, created 12-03, after this check) → see R-29** | [CF §0.2 Q1-e], 2026-11-20 | Reported — partly superseded by R-29 |
 | R-4 | ~4,000 B2B coaching-only charges per year (10005 / 10015) on plan_id ≥ 20000000 → **App-present rule required, in the detection SQL** | [CF §0.2 Q1-f] | Reported |
 | R-5 | CIP side also needs the App-present rule (otherwise a `[CIP_CONVERSION]` skip line every run) | [CF §v4.2 #2]; C-8 | Reported + Verified (skip writes log only) |
 | R-6 | Sales answers: App on a B2B contract always ¥0; Coaching and App same start/end dates; never CAP coaching + 10025 together; long-term discount is in `paid_price` typed by admin | [K-1119b] "Answers from Sales" | Reported |
@@ -100,7 +100,9 @@ Not changed by B2B: Spec 01 Req 6.3 (group by `student_id`, `order_no`, `plan_id
 | R-24 | Detection V-3 skips are log-only and not in `skipped_count` (`AllocationInjector.php:282` counts `$skipped`, filled only for formed bundles); run still ends COMPLETED → Accounting cannot see B2B skips / Scope A refunds unless recorded. Kuroda-san asks for a proposal (who checks, how it reaches Accounting) | [K-1203]; C-2 | Verified (code) + **Open (proposal in ASCA-03 Req 8 — Lead to confirm)** |
 | R-25 | Student replacement: run on DEV04 early, right after the B2B Coaching + App test data, before G2; check first with Cristoff-san whether the staging run was done; Glenn-san does the LMS step (confirm LMS works against DEV04); pass criteria also cover the original student's Coaching and App charges (remain? dates shortened? paid_price) to detect double booking | [K-1203] | Reported (decision) |
 | R-26 | Guards apply to B2B plans only: for B2C / B2E, CAP and CIP use different plans and can never share a group | [K-1203] | Reported (decision) |
-| R-27 | Plan 10005951: out of scope; not closed in Admin (avoid touching existing operations) | [K-1203] | Reported (decision) |
+| R-27 | Plan 10005951: out of scope; not closed in Admin (avoid touching existing operations). **2026-12-15: it is `contract_type = 1`, so the rule covers it with no special handling (R-28)** | [K-1203] | Reported (decision) |
+| R-28 | **Production `mst_plan` by `contract_type` (2026-12-15):** 0 = 127 plans (1–2001); 1 = 14,663 (10005951–2001378011; 14,662 at `plan_id ≥ 20000000`); 2 = 3,213 (30000001–30013195). CAP / CIP plans 1016–1019, 1022, 1023, 1026–1032 are all `0` (1020, 1021, 1024, 1025 do not exist); 10005951 and 2001378011 are `1`. Charges on `contract_type = 1` plans: 10005 = 12,617, 10015 = 1,266, 10022 = 0, 10025 = 3 | ASCI-38 Q1–Q4 (Cristoff-san, Metabase, Bizmates production, read-only); `REPORT-01-b2b-production-check-20261215.md` | Reported (prod query) |
+| R-29 | **B2B order 100317741** (student 308126, plan 20024605, created 2026-12-03, paid, status 1): 3 monthly periods 2027-01-04 → 04-03; each month product 17 (Monthly-12) 21,120 + **10025** Coaching Intensive 36,575 + **10012** (old standalone App, not 10022) 1,375. Coaching Intensive + App = 37,950 = CIP half price. The B2B rule (App 10022 present) does not pair it. How it was set up: ASCI-40 (pending) | ASCI-38 Q5–Q6; REPORT-01 | Reported (prod query) — **Open** (round-2 questions R2-3 to R2-5) |
 | R-20 | Downstream (asked in [K-1119a]): DailyRate / MonthlyRate / CalculationSummary CSVs do not depend on the plan_id range (log tables have no plan_id; allocation is written into paid_price); TrnCharge CSV only outputs plan_id; AllocationDetail CSV removed (ASCA-78); Metabase ASCA-8 not built yet and must not filter plan_id 1016–1027; `TrnCharge::getTrnChargeList()` filters only paid / status / paid_at | [CF §2.7]; `getTrnChargeList()` also C-11 / ASCM report 2026-11-26 | Reported (CF §2.7); getTrnChargeList Verified |
 
 **Not used (outdated on the Confluence page):** D-9 branch plan (ASCI → ASCA merge), "week of Jan 12 / Jan 2 FINAL", G2 Dec 2–4. Superseded by R-19, R-17 and the non-working days (12/3–4).
@@ -157,4 +159,17 @@ Checked 2026-12-02 after both drafts were written. Every acceptance criterion wa
 | `addContract()` different end dates | — | ASCA-03 Req 6.2: V-3 skip, recorded, dates aligned by hand — **proposal, Lead to confirm** |
 | Visibility of B2B skips / Scope A refunds | Verified (R-24) | New ASCA-03 Req 8 (outcome rows + run-end counts + dev check after each run → Accounting via Kuroda-san) — **proposal, Lead to confirm**; ASCI-02 Req 5.2, 6.4 by reference |
 | ASCI-02 Req 4.3 example → 12 months at 10% | Verified (C-13) | ASCI-02 Req 4.3 |
+
+## 8. G1 round-2 changes (2026-12-16, production check ASCI-38 + Lead's decisions)
+
+| Input | Change made |
+|---|---|
+| Production check Q1–Q4 (R-28) | ASCA-03: Introduction counts; Out of scope (10005951 covered by the rule); Req 7.2 re-run result (10022 = 0); new section "G1 round 2" with the result table |
+| Order 100317741 with 10025 + App 10012 (R-29) | ASCA-03 Introduction; round-2 questions R2-3 to R2-5. ASCI-02: new "G1 round 2" section; **new Req 2.3** (count B2B 10025 left unconverted in the B2B report — proposal); **Req 6.3 reworded** ("no B2B 10025 other than the known order", was "0 charges with 10025") |
+| Lead 12-16: Accounting cannot align dates or handle B2B items themselves; make the limitation clear | ASCA-03 Req 6.2 rewritten with a **Limitation** paragraph and the `addContract()` code check; new Req 8.5 limitation |
+| Lead 12-16: the owner (who checks, who tells Accounting, who fixes) is for upper management to decide | ASCA-03 Req 8 title "owner pending"; Req 8.4 check **after Pre** + "0 items" message, owner = management decision; round-2 question **R2-1**; delivery option **R2-2** (dev-checked list vs batch email) |
+| Schedule (20 pd vs week of 1/11) | ASCA-03 / ASCI-02 Target "at risk"; round-2 question **R2-6** |
+| Release date wording | ASCA-03 Dependencies: "current ASCA / ASCI release (12/21, to confirm)" |
+
+**Not changed:** Req 1–5 rules; Req 6.4 student replacement (still open: staging result, LMS on DEV04). **Pending:** ASCI-40 (how order 100317741 and plan 20024605 were set up) — add as R-29 detail when ready. Confluence pages still show the 12-02 drafts; publish this revision before sending round 2.
 
