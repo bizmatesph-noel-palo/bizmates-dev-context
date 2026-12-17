@@ -782,4 +782,67 @@ ASCx team channel. Pasted by the Lead on 2026-12-16.
 - **Zipan has fix 1.** `MonthlyRateCalculationLogic.php` builds Bizmates and Zipan with separate queries: `generateBizmatesQuery()` (line 302) and `generateZipanQuery()` (line 906). The ASCI-36 commit `66ec13fd` changes both (hunks around old lines 753–881 in the Bizmates query and 1272–1436 in the Zipan query). "Zipan output unchanged" is expected: DEV04 has no Zipan case like ASCI-29. `MonthlyRateCalculationPreLogic.php` got the same +27 lines; its hunks were not opened.
 - **Result 22.** The batch counts an evaluation only when `e.status = 1 AND e.result IN (0, 1, 2, 3, 4)` (lines 382–383, 978–979, 1170). The `result IN (0–4)` rule predates the fix (ASC-164), so a result-22 evaluation was never counted by itself. Fix 2 added `status = 1`, so a reverted evaluation (status 0) on the same ticket no longer counts. A ticket whose only countable lesson was reverted is now uncounted. Whether a returned (result 22) lesson should count is a business rule for Kuroda-san. The meaning of result 22 was not checked.
 - **The 12 unnamed charges** are expected: fix 2 applies to every charge with a reverted or double-counted lesson, not only the ticket examples. Remaining check: list the `trn_evaluation` rows per ticket for those 12 charges on DEV04.
-- Reply drafted by Kiro for the Lead (sending not confirmed).
+- Reply drafted by Kiro for the Lead; sent 2026-12-16 6:47 PM (§26).
+
+## 26. Noel (Lead), 2026-12-16 6:47 PM (reply: Zipan, result 22, the 12 charges)
+ASCx team channel. Reply to §25, drafted with Kiro. Pasted by the Lead on 2026-12-17 (posted date shown as "20161216", read as 2026-12-16).
+> Thank you @Glenn san, and thank you @Hayato Kuroda san for the regression points.
+>
+> Zipan: fix 1 (ASCI-36) is in the Zipan query too.
+> MonthlyRateCalculationLogic builds Bizmates and Zipan with separate queries, and the ASCI-36 commit changes both.
+> "Zipan output unchanged" is expected because DEV04 has no Zipan case like ASCI-29.
+>
+> Result-22 ticket:
+> the batch only counts an evaluation when status = 1 and result is 0-4.
+> The result 0-4 rule existed before the fix (since ASC-164), so a result-22 evaluation was never counted by itself.
+> What changed with fix 2 is status = 1: a reverted evaluation (status 0) no longer counts.
+> So that ticket is now uncounted because its lesson was reverted, not because of result 22.
+> @Hayato Kuroda san, should a returned (result 22) lesson count as taken?
+> If yes, it needs a separate change.
+> If no, the current result is correct.
+> @Glenn san, could you share the charge id so we can double-check it?
+>
+> The 12 charges not named in the tickets:
+> these are expected, because fix 2 applies to every charge with a reverted or double-counted lesson.
+> @Throy san, could you list the trn_evaluation rows per ticket for those 12 charges on DEV04 and confirm each ticket is counted once, in the month of its first active lesson? Glenn san, please share the 12 charge ids with Throy san.
+>
+> Thank you :bow:
+
+## 27. Glenn-san, 2026-12-16 6:57 PM (charge ids with result 22)
+> Hi @Noel san, for the charge id for 22 lesson count: Here are the charge ids:
+> Charge ids with result 22 (Monthly CSV)
+> Bizmates, the 22 ticket was not reused (CSV does not count it):
+>
+> 2967393 (Mar)
+> 2993755 (Mar)
+> 3020693 (Apr)
+> 3045732 (May)
+> 3046640 (Jun)
+> Bizmates, the 22 ticket was reused by a taught lesson (counted once):
+>
+> 2889463 (Feb)
+> 3073269 (Jun)
+> Bizmates, not classified (one result-22 row each):
+>
+> 3148682 (Jul)
+> 3162114 (Aug)
+> Zipan (one result-22 row each, not classified):
+>
+> 11753 (Jun)
+> 12094 (Feb)
+> Other Monthly charges with a result-22 ticket
+>
+> 2782213, 2782234, 2942878, 2958453, 2969521, 2977592, 3029481, 3039173, 3063041, 3086758, 3112305
+
+Note (Kiro): 2889463 and 3073269 are ASCI-31 ticket charges (§22, §24), counted once after fix 2. This message lists the result-22 charges; **the 12 charges "changed by the count-once fix but not named in any ticket" (§25) are a different list and were not shared yet.**
+
+## 28. Kuroda-san, 2026-12-17 10:00 AM (result 22: current result is correct)
+> @Noel san @Glenn san
+> For result 22: No, it shouldn't count as taken and current result is correct.
+>
+> Admin emergency means the lesson wasn't completed.
+> The ticket is either returned and counted when reused, or it expires and is counted as expired. So no revenue is lost.
+> Counting result 22 would count the same ticket twice when it is reused.
+> Thank you.
+
+Note (Kiro): **result-22 question closed — no code change.** Result 22 = admin emergency (lesson not completed), per Kuroda-san. The batch rule `e.status = 1 AND e.result IN (0, 1, 2, 3, 4)` stays as is.
