@@ -141,3 +141,212 @@
 | D-4 | **Q6 schedule:** B2B sells CAP/CIP from **February 2027** (not April). Orders are signed in January, contracts start in February; a January-paid order is processed in the **2/1 Pre run (202701)** because the daily logic picks charges by `paid_at` month → **B2B must be in production before the 2/1 run**. | R-18, Introduction, Target, Req 7 updated. |
 | D-5 | **Deadline (3:20 PM):** release ASC for B2B (and ASCH fixes if needed) **by 1/15**, Kuroda-san's last working day; the business team wants the ASCx projects completed before he leaves. Patrick-san: "Noted… will do that". | Target = release by 1/15 (before the 2/1 run). Schedule to confirm (Lead / Patrick-san). |
 | — | Separate topic (Kuroda-san checking with Accounting): how CEP month-end `paid_price` corrections reach revenue. | Not part of B2B CAP / CIP; links to the 11-26 CEP question. |
+
+---
+
+## 3. Order 100317741 check (Kuroda-san and Throy-san, 2026-12-17) — verbatim
+
+Same channel, in parallel with the round-2 answers above. Throy-san's tables are rebuilt as Markdown tables with the same text. CSV results: `projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/result_query_1.csv` … `result_query_5.csv` (git-ignored; `result_query_2.csv` contains the student's personal name — do not copy it into docs).
+
+> **Hayato Kuroda [2026-12-17 10:00 AM]**
+> Good morning @Throy san cc: @Noel
+> Could you check one order in production via Metabase?
+> It came up in the B2B CAP/CIP production check (ASCI-38).
+>
+> Order 100317741 / student 308126 / plan 20024605, created 2026-12-03, contract 2027-01-04 to 04-03.
+> Each month: Monthly-12 (17) 21,120 + Coaching Intensive (10025) 36,575 + App (10012) 1,375. Coaching + App = 37,950, the Honki campaign CIP half price, on a B2B plan.
+> It looks like internal test data, but it is in production as paid, so I want to confirm what it is.
+>
+> What I need:
+>
+> Student name, company and department (is it an internal / test account?)
+> All charges of this order and student: paid_at and status
+> Who created it and why, if you can tell (Admin log, a ticket, a test)
+>
+> Queries (adjust column names if they differ):
+> ```sql
+> -- charges
+> SELECT c.id, c.order_no, c.student_id, c.plan_id, p.name AS plan_name,
+> c.product_id, pr.name AS product_name, c.paid_price, c.paid, c.paid_at,
+> c.status, c.charge_type, c.contract_type, c.start_date, c.end_date,
+> c.created_at, c.updated_at
+> FROM trn_charge c
+> LEFT JOIN mst_plan p ON p.plan_id = c.plan_id
+> LEFT JOIN mst_product pr ON pr.product_id = c.product_id
+> WHERE c.order_no = 100317741 OR c.student_id = 308126
+> ORDER BY c.start_date, c.product_id;
+>
+> -- student, company, department
+> SELECT s.student_id, s.last_name_en, s.first_name_en, s.last_name_kanji, s.first_name_kanji,
+> SUBSTRING_INDEX(s.email, '@', -1) AS email_domain,
+> s.contract_type, s.status, s.company_id, co.name AS company_name,
+> s.department_id, d.name AS department_name
+> FROM trn_student s
+> LEFT JOIN mst_company co ON co.id = s.company_id
+> LEFT JOIN mst_department d ON d.id = s.department_id
+> WHERE s.student_id = 308126;
+>
+> -- plan owner
+> SELECT p.plan_id, p.name, p.contract_type, p.department_id,
+> d.name AS department_name, d.company_id, co.name AS company_name
+> FROM mst_plan p
+> LEFT JOIN mst_department d ON d.id = p.department_id
+> LEFT JOIN mst_company co ON co.id = d.company_id
+> WHERE p.plan_id = 20024605;
+> ```
+>
+> Why it matters: if paid_at is in December, the 202612 batch (Pre 1/1) will write January to March of this order into the CSV and send it to Freee.
+> If it is test data, it needs to be removed or voided before 1/1.
+> Cristoff san's ASCI-40 covers how the order was set up, so please share the result with him too.
+>
+> Thank you
+
+> **Throy [2026-12-17 10:46 AM]**
+> Good morning @Hayato Kuroda san ,
+> cc: @Noel san,
+>
+> Here are the results for order 100317741 from production (Metabase, read-only).
+>
+> 1. Student / company / department
+> • Student 308126 is a B2B student (contract_type 1, status 1) of コベルコ建機株式会社, 総務人事部 人事グループ (company 13231, department 13131), with a kobelco.com email address.
+> • Plan 20024605 (Executive_plan, B2B) belongs to the same department.
+> • It does not look like an internal or test account.
+>
+> 2. Charges (order and student)
+> The student has only the 9 charges of this order (3 months × 3 products):
+> • 2027-01-04 to 02-03, 02-04 to 03-03, 03-04 to 04-03
+> • each month: 17 (月12回) 21,120 / 10025 (超本気プラン) 36,575 / 10012 (App) 1,375
+> • All 9: paid = true, status = 1, charge_type = 1 (bank transfer), department_id = 13131
+> • paid_at = agree_at = created_at = 2026-12-03 17:20, so all three months were registered and marked paid at the same time.
+>
+> Since paid_at is in December, the 202612 batch on 1/1 will include this order.
+>
+> 3. Who created it
+> • operator = 0 on all 9 charges. This is normal for B2B: all B2B charges created since 2026-11-01 (17,453 charges / 322 orders) have operator = 0, so trn_charge does not record who registered the order.
+> • rep_id = 29 (sales rep) is set on all 9 charges. This is probably the best person to confirm why the order exists.
+> • So far nothing points to test data: it is a real company department, a real company email domain, and a sales rep is assigned.
+>
+> Price check (sales_price vs paid_price)
+> • 10025 Coaching 超本気: 33,250 → 36,575 (= × 1.1; 33,250 is half of the 66,500 reference price)
+> • 10012 App: 2,500 → 1,375 (half price)
+> • 17 月12回: 14,400 → 21,120. This does not match (14,400 × 1.1 = 15,840).
+> Could you or the sales team confirm whether 21,120 is the agreed price for this company? The Freee CSV uses paid_price.
+>
+> Queries and results (attached)
+> Results of your 3 queries are attached as result-query-1 to 3. I also ran these two:
+> ```sql
+> -- 4. Who created it / price (result: query_result_4)
+> SELECT c.id, c.start_date, c.product_id, c.sales_price, c.paid_price,
+>        c.operator, c.rep_id, c.employee_code, c.department_id, c.agree_at, c.transaction_id
+> FROM trn_charge c
+> WHERE c.order_no = 100317741
+> ORDER BY c.start_date, c.product_id;
+>
+> -- 5. Is operator = 0 normal for B2B? (result: query_result_5 → operator 0, 17,453 charges, 322 orders)
+> SELECT operator, COUNT(*) AS charges, COUNT(DISTINCT order_no) AS orders
+> FROM trn_charge
+> WHERE contract_type = 1 AND created_at >= '2026-11-01'
+> GROUP BY operator
+> ORDER BY charges DESC;
+> ```
+>
+> @Cristoff Danganan san, sharing this for ASCI-40.
+>
+> Please let me know if you need anything else. Thank you!
+
+> **Hayato Kuroda [2026-12-17 2:13 PM]**
+> Hi @Throysan, thank you again for checking order 100317741.
+> Could you run 2 more queries in Metabase for the same order?
+>
+> Lesson tickets (do the charges have trn_ticket rows, and what are the validity dates?)
+> ```sql
+> SELECT c.id AS charge_id, c.product_id, c.paid_price,
+> sp.id AS student_product_id, sp.main_product, sp.status AS sp_status,
+> sp.start_date, sp.end_date,
+> t.id AS ticket_id, t.ticket_type, t.start_datetime, t.end_datetime
+> FROM trn_charge c
+> JOIN trn_student_product sp ON sp.charge_id = c.id
+> LEFT JOIN trn_ticket t ON t.student_product_id = sp.id
+> WHERE c.order_no = '100317741'
+> ORDER BY c.id, t.id;
+> ```
+> 2. freee invoice log (accounting DB)
+> ```sql
+> SELECT id, invoice_number, partner_id, partner_name, issue_date, due_date, payment_date, total_amount
+> FROM log_freee_invoices
+> WHERE invoice_number LIKE '100317741%'
+> ORDER BY issue_date;
+> ```
+>
+> Note: log_freee_invoices is cleared and reloaded from freee on every batch run, so an empty result may only mean the invoice was not in freee at the last run.
+> If Metabase cannot reach the accounting DB, please let me know.
+>
+> Thank you
+
+> **Throy [2026-12-17 2:37 PM]**
+> Hi @Hayato Kurodasan, here are the results for the 2 queries (production, Metabase, read-only).
+> Both were run on the Bizmates DB ("Bizmates (bizmates.jp)"). log_freee_invoices is in the same DB as trn_charge.
+>
+> 1. Lesson tickets
+>
+> | charge_id | product | paid_price | student_product_id | main_product | sp_status | sp_start | sp_end | tickets | ticket_type | ticket_status | ticket_start | ticket_end |
+> |---|---|---|---|---|---|---|---|---|---|---|---|---|
+> | 3332552 | 17 月12回 | 21,120 | 3289311 | 1 | 1 | 2027-01-04 | 2027-02-03 | 12 | 3 | 1 | 2027-01-04 01:00 | 2027-03-04 00:59 |
+> | 3332553 | 17 月12回 | 21,120 | 3289312 | 1 | 1 | 2027-02-04 | 2027-03-03 | 12 | 3 | 1 | 2027-02-04 01:00 | 2027-04-04 00:59 |
+> | 3332554 | 17 月12回 | 21,120 | 3289313 | 1 | 1 | 2027-03-04 | 2027-04-03 | 12 | 3 | 1 | 2027-03-04 01:00 | 2027-05-04 00:59 |
+> | 3332555 | 10025 超本気プラン | 36,575 | 3289314 | 0 | 1 | 2027-01-04 | 2027-02-03 | 0 | - | - | - | - |
+> | 3332556 | 10025 超本気プラン | 36,575 | 3289315 | 0 | 1 | 2027-02-04 | 2027-03-03 | 0 | - | - | - | - |
+> | 3332557 | 10025 超本気プラン | 36,575 | 3289316 | 0 | 1 | 2027-03-04 | 2027-04-03 | 0 | - | - | - | - |
+> | 3332558 | 10012 App | 1,375 | 3289317 | 0 | 1 | 2027-01-04 | 2027-02-03 | 0 | - | - | - | - |
+> | 3332559 | 10012 App | 1,375 | 3289318 | 0 | 1 | 2027-02-04 | 2027-03-03 | 0 | - | - | - | - |
+> | 3332560 | 10012 App | 1,375 | 3289319 | 0 | 1 | 2027-03-04 | 2027-04-03 | 0 | - | - | - | - |
+>
+> • Product 17 (月12回) charges have 12 lesson tickets each (36 in total, ticket IDs 76299208–76299243). All 12 tickets of a charge have the same dates, valid for 2 months from the contract start.
+> • Coaching (10025) and App (10012) charges have a student_product but no tickets.
+>
+> 2. freee invoice log
+>
+> | id | invoice_number | partner_id | partner_name | issue_date | due_date | payment_date | total_amount |
+> |---|---|---|---|---|---|---|---|
+> | (no rows for invoice_number LIKE '100317741%') | | | | | | | |
+>
+> Table status at the time of the check:
+>
+> | rows | min issue_date | max issue_date | last loaded (created_at) |
+> |---|---|---|---|
+> | 6,829 | 2024-11-15 | 2027-02-28 | 2026-12-02 18:00 |
+>
+> The order was created on 2026-12-03 17:20, after the last load, so the empty result only means it was not loaded into log_freee_invoices yet.
+>
+> Impact on the Monthly CSV
+> Since the first ticket starts on 2027-01-04, the monthly calculation should not create a 202612 row for this order. The first row should be in 202701. I haven't checked the other CSVs that use paid_at yet.
+>
+> @Cristoff Danganan san, sharing for ASCI-40.
+>
+> Please let me know if you need anything else. Thank you!
+
+> **Hayato Kuroda [2026-12-17 2:51 PM]**
+> Thank you @Throy san
+>
+> With 12 unused tickets per charge, the lessons will be recognized when the tickets expire: the 1st month in 202703, and the 2nd and 3rd months in 202704 (the last charge expires at contract end). No 202612 lesson row, as you said.
+> For the invoice, I will check again after the 1/1 run loads it.
+>
+> @Cristoff Danganansan
+> for ASCI-40 Q7c: this is a real customer order of the Executive Plan (a separate product from CIP, half-price trial), registered manually by Sales.
+> I have shared the details with Noel in the round-2 thread.
+>
+> No further queries needed for now.
+> Thanks both
+
+### What this adds (Kiro)
+
+| Fact | Source |
+|---|---|
+| Real B2B customer: student 308126 (contract_type 1) of company 13231, department 13131; plan 20024605 "Executive_plan" (`contract_type = 1`) owned by the same department; sales rep `rep_id = 29`. Not test data | Throy-san 10:46; `result_query_2/3/4.csv` |
+| All 9 charges paid by bank transfer (`charge_type = 1`), `paid_at = agree_at = created_at` = 2026-12-03 17:20 | Throy-san 10:46; `result_query_1.csv` |
+| Prices: 10025 `sales_price` 33,250 → `paid_price` 36,575 (×1.1); 10012 2,500 → 1,375; **17 (月12回) 14,400 → 21,120 (not 14,400 × 1.1 = 15,840)** — Throy-san asked whether 21,120 is the agreed price; Kuroda-san's 2:49 PM answer (§1: "月12回 with a changed amount … intentional") covers it | `result_query_4.csv`; §1 |
+| `operator = 0` on all B2B charges created since 2026-11-01 (17,453 charges / 322 orders): `trn_charge` does not record who registered a B2B order | `result_query_5.csv` |
+| Lessons (product 17): 12 tickets per charge, valid 2 months from the charge start. Kuroda-san: recognized when they expire — month 1 in **202703**, months 2 and 3 in **202704** (the last charge expires at contract end); no 202612 lesson row | Throy-san 2:37 PM; Kuroda-san 2:51 PM |
+| `log_freee_invoices` is in the Bizmates DB (Metabase "Bizmates (bizmates.jp)"); no row for this order yet (last load 2026-12-02 18:00, before the order); Kuroda-san re-checks after the 1/1 run | Throy-san 2:37 PM |
+| **202612 batch (Pre 1/1):** `paid_at` is in December, so the order is in the 202612 batch (Kuroda-san 10:00 AM, Throy-san 10:46 AM). Monthly CSV: no 202612 row (first ticket 2027-01-04). Other `paid_at`-based CSVs: not checked (Throy-san) | Throy-san 2:37 PM |
+| **ASCI-40 (Q7):** answered by Throy-san's queries and Kuroda-san's 2:51 PM note ("No further queries needed for now") | — |

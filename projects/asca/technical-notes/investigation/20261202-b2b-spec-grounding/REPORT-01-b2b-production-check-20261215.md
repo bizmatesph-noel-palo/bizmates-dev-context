@@ -98,7 +98,18 @@ All paid, status 1, paid at 2026-12-03 17:20. Product names from `domain-knowled
 3. If B2B is released after the 202701 batch, how should January be handled for this order (manual adjustment)?
 4. Reword the "0 charges with 10025" condition for this known order?
 
-## 7. Still needed (ticket ASCI-40, Cristoff-san)
+## 6b. Answered 2026-12-17 (Kuroda-san; Throy-san's Metabase checks) — full record in `research/CAP/REF-CAP-19-B2B-G1-Feedback-Round2-20261217.md` §1 and §3
+
+- **What the order is:** a real **Executive Plan (CEP)** order (half-price trial) of a real B2B customer (company 13231, department 13131; plan 20024605 "Executive_plan", `contract_type = 1`; sales rep `rep_id = 29`), registered by hand in Admin by Sales. Not test data.
+- **Products:** Monthly-12 (product 17) with a changed amount (`sales_price` 14,400 → `paid_price` 21,120) and App 10012 (2,500 → 1,375) are intentional (sessions on Zoom). **10025 was a registration mistake; Sales is fixing it to 10015 via Redmine.**
+- **B2B rule:** keep this order out. After the fix it is 10015 + App 10012, which the rule (App 10022 present) does not pick up.
+- **Timing:** all 9 charges are paid on 2026-12-03, so the order is in the **202612 batch (Pre 1/1)**. No 202612 Monthly row (first ticket 2027-01-04); the lessons are recognized at ticket expiry (month 1 in 202703, months 2–3 in 202704). Other `paid_at`-based CSVs not checked (Throy-san). Freee invoice not loaded yet; Kuroda-san re-checks after the 1/1 run.
+- **Metabase DB name:** "Bizmates (bizmates.jp)"; `log_freee_invoices` is in the same DB as `trn_charge` (Throy-san).
+- CSVs: `result_query_1.csv` … `result_query_5.csv` in this folder (git-ignored; `result_query_2.csv` has the student's name).
+
+## 7. Still needed (ticket ASCI-40, Cristoff-san) — *closed in substance 2026-12-17*
+
+Kuroda-san (2:51 PM): "No further queries needed for now." Throy-san's queries covered Q7a, Q7b, Q7c and Q7d's intent. ASCI-40 can be closed (Lead's call).
 
 Q6 is done. **Q7** (created 2026-12-16 as **ASCI-40**, under ASCI-15):
 
