@@ -8,8 +8,8 @@
 |---|---|
 | **Spec** | ASCI Spec 02 — B2B CIP Extension (delta spec) |
 | **Document type** | Requirements (G1) |
-| **Phase** | G1 — **round 2** (round-1 feedback REF-CAP-18 and production check ASCI-38 folded in) |
-| **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2) |
+| **Phase** | G1 — **round 2 answered** (REF-CAP-19, 2026-12-17); G1 sign-off pending |
+| **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2) · 2026-12-17 (round-2 answers) |
 | **Author** | Noel Palo, Lead (Kiro-assisted) |
 | **PM (sign-off)** | Hayato Kuroda (PdM) — G1 pending |
 | **SDM** | Patrick-san |
@@ -18,7 +18,7 @@
 | **Evidence** | Grounding register `projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/REPORT-00-b2b-spec-grounding.md` (G-, C-, S-, R- numbers below) |
 | **Sources** | Kuroda-san, Slack #prj_asch 2026-11-17 13:28, 2026-11-19 12:03 and 18:03, 2026-11-24 11:33; **G1 round-1 feedback 2026-12-03 17:43 (`research/CAP/REF-CAP-18-B2B-G1-Feedback-Round1-20261203.md`)**; Cristoff-san, Confluence AFH 4872699994 v7; code on `feature/ASCI/ASCI-master` @ `566cc6eb` |
 | **Effort** | Included in the 20.0 pd for both specs [CF §0.6] |
-| **Target** | Same separate release as ASCA Spec 03 (week of 2027-01-11, tentative — at risk, ASCA Spec 03 R2-6) |
+| **Target** | Same separate release as ASCA Spec 03: **by 2027-01-15**, before the 202701 Pre run on 2/1 |
 
 ## G1 round 1 — answers received (Kuroda-san, 2026-12-03, REF-CAP-18)
 
@@ -30,8 +30,8 @@
 
 - **Production check done** (ASCI-38, 2026-12-15/16) — see ASCA Spec 03 "G1 round 2". For CIP: **one B2B order with Coaching Intensive 10025**: order 100317741, student 308126, plan 20024605, created 2026-12-03, three months from 2027-01-04. Each month: Monthly-12 (product 17) 21,120 + Coaching Intensive 36,575 + **App 10012** 1,375 (not the ¥0 App 10022). Coaching Intensive + App = 37,950, the CIP half price. [R-28, R-29]
 - **Effect:** the rule looks for App 10022, so this order is not converted (Req 2.2) and stays booked as today. New Req 2.3 counts such charges in the B2B report so Accounting sees them. Req 6.3's "0 charges with 10025" condition is reworded for this known order.
-- **Questions:** ASCA Spec 03 R2-3 to R2-5 (is this the early case, is a paid 10012 App expected, convert or leave, January handling). ASCI-40 (how the order and plan were set up) is pending and will be added when ready.
-- The shared limitations and the open owner decision (ASCA Spec 03 Req 6.2, Req 8, R2-1) apply here too.
+- **Answered 2026-12-17 (REF-CAP-19):** order 100317741 is a real **Executive Plan (CEP)** order (half-price trial), not CIP. App 10012 and the Monthly-12 amount are intentional; **10025 was a registration mistake, Sales is fixing it to 10015 via Redmine**. Keep it out of the B2B CAP / CIP rule. After the fix it has no 10025, and the CAP App-present rule (App 10022) leaves it out too. [R-31]
+- The shared answers apply here too: B2B exceptions in the Pre run's ErrorInfo CSV, fix requests from Accounting via Redmine before Final (ASCA Spec 03 Req 6.2, Req 8); release by 1/15, before the 202701 Pre run on 2/1.
 
 ## Introduction
 
@@ -75,7 +75,7 @@ This spec applies the shared B2B plan-scope rule from ASCA Spec 03 to the CIP co
 
 1. THE system SHALL apply the App-present rule of ASCA Spec 03 Req 1.3 before a B2B Coaching Intensive charge is considered for conversion. [R-5]
 2. WHERE a B2B Coaching Intensive charge has no App 10022, THE system SHALL leave it unconverted without writing a conversion-skip log line per charge. *(Today each unpaired charge writes a `[CIP_CONVERSION]` line per run; skips write no table.)* [R-5; C-8]
-3. *(New, round 2 — proposal.)* THE system SHALL still **count** B2B Coaching Intensive charges left unconverted by 2.2 in the B2B report of ASCA Spec 03 Req 8 (one count per run, with the charge ids), because a B2B 10025 without App 10022 is not a normal sale: production on 2026-12-15 has exactly one such order (100317741, with App **10012** instead of 10022). Unlike CAP, where coaching-only B2B charges are normal (13,883 in production) and stay out of the report. [R-28, R-29; C-8]
+3. *(New, round 2 — proposal, kept as a safety net.)* THE system SHALL still **list** B2B Coaching Intensive charges left unconverted by 2.2 in the ErrorInfo CSV of ASCA Spec 03 Req 8.4, because a B2B 10025 without App 10022 is not a normal sale (the only case found, order 100317741, was a registration mistake that Sales is correcting to 10015). Unlike CAP, where coaching-only B2B charges are normal (13,883 in production) and stay out of the list. [R-28, R-29, R-31; C-8]
 
 ### Requirement 3: App = ¥0 guard in the converter
 
@@ -114,7 +114,7 @@ This spec applies the shared B2B plan-scope rule from ASCA Spec 03 to the CIP co
 
 1. THE "no change for existing data" conditions of ASCA Spec 03 Req 5 SHALL also cover CIP rows (DEV04 UAT data, B2C / B2E CIP rows unchanged; November production data unchanged on non-CAP/CIP rows). [R-16]
 2. THE DEV04 test data SHALL also include B2B plans with 10025 + 10022, multi-month long-term-discounted charges, and the two extra charge paths of ASCA Spec 03 Req 6.2. [R-9, R-13]
-3. THE release constraints of ASCA Spec 03 Req 7 SHALL apply: the ASCI B2B branch is cut from `feature/ASCI/ASCI-master`, pulls the ASCA B2B branch (a code dependency, allowed by the branch rule), and is merged only after the current ASCA / ASCI release. **Changed in round 2:** the production check before release SHALL find **no B2B 10025 charges other than the known order 100317741**, handled as Accounting decides (round-2 questions R2-3 to R2-5 in ASCA Spec 03). *(Was: "0 charges with 10025 on B2B plans" — production on 2026-12-15 has 3, all in that order.)* [R-3, R-16, R-19, R-28, R-29]
+3. THE release constraints of ASCA Spec 03 Req 7 SHALL apply: the ASCI B2B branch is cut from `feature/ASCI/ASCI-master`, pulls the ASCA B2B branch (a code dependency, allowed by the branch rule), and is merged only after the current ASCA / ASCI release. The production check before release SHALL find **0 B2B charges with 10025** once Sales has corrected order 100317741 to 10015 (Kuroda-san, 2026-12-17). *(Production on 2026-12-15 had 3, all in that CEP order.)* IF any remain, THEN they are listed per Req 2.3 and raised with Accounting before release. [R-3, R-16, R-19, R-28, R-29, R-31]
 4. THE visibility rules of ASCA Spec 03 Req 8 SHALL also cover the CIP B2B skips (Req 3) and CIP Scope A refunds (Req 5). *(CIP has no run table today: skips are log lines only (C-8). How CIP records reach the count — e.g. a run-end summary line — is a G2 design point.)* [R-24; C-8]
 
 ---
@@ -130,5 +130,5 @@ This spec applies the shared B2B plan-scope rule from ASCA Spec 03 to the CIP co
 ## Dependencies
 
 1. ASCA Spec 03 Req 1 (shared rule) available on the ASCA B2B branch and pulled into the ASCI B2B branch.
-2. ASCA / ASCI 12/14–12/17 release shipped first.
+2. ASCA / ASCI 12/21 release shipped first.
 3. DEV04 B2B CIP test data before QA.

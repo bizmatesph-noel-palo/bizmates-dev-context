@@ -846,3 +846,28 @@ Note (Kiro): 2889463 and 3073269 are ASCI-31 ticket charges (§22, §24), counte
 > Thank you.
 
 Note (Kiro): **result-22 question closed — no code change.** Result 22 = admin emergency (lesson not completed), per Kuroda-san. The batch rule `e.status = 1 AND e.result IN (0, 1, 2, 3, 4)` stays as is.
+
+## 29. Kuroda-san, 2026-12-16 1:16 PM (Freee May–Nov fixed by Accounting; CSVs after deployment; prod DB)
+Pasted by the Lead on 2026-12-17.
+> Hi @Noel san cc: @Throy @Roi Patrick Florentino
+> Regarding ASCI29-33, the wrong data in Freee during May~Nov will be fixed by Accounting team by manual.
+> So plz provide the CSVs for the period after the deployment.
+>
+> Also, if we need to update the DB in prod, kindly plan to do.
+> Thank you.
+
+## 30. Kuroda-san, 2026-12-17 3:25 PM (does the DB need fixing by December?)
+> Hi @Noel san
+> Kindly take a look at this also.
+> Since Accounting team will fix discrepancies in last May ~ Nov by manual, and the data in Dec will be sent correctly once we release on 12/21, I think any discrepancies won't happen on Freee side.
+>
+> I just wonder if we need to fix those data in DB by Dec, or can handle them later.
+
+Note (Kiro): this states the **release date as 12/21**, with the ASCI-29…33 fix included ("the data in Dec will be sent correctly once we release on 12/21").
+
+### Dev-side check (Kiro, 2026-12-17, accounting `origin/feature/ASC/ASC-master`, read-only)
+
+- `MonthlyRateCalculationLogic.php` only **inserts** into `log_monthly_rate_calculation` (line 125). Each month is computed from the source tables, not from stored rows of earlier months.
+- Every reader of the table filters on the target month: the Monthly CSV (`LogMonthlyRateCalculation::getLogMonthlyRateCalculation($targetYm)`, Zipan same), the Calculation Summary (`LogDailyRateCalculation::getPaidPriceSumList()`, `target_ym = $targetYm`), the sum link (`getSumDataList()`, `target_ym` in the conditions). Other uses: `ClearCalculationLogsCommand`. No cross-month read was found.
+- So the wrong May–Nov rows do **not** affect the December or later runs. They matter only when past months are read from the DB again (past-month CSV, Metabase, audit).
+- A Final rerun for a past month on production inserts again (no delete), so it would duplicate rows. Corrected May–Nov CSVs cannot come from a production Final rerun.

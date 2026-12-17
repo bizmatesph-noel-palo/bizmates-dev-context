@@ -8,8 +8,8 @@
 |---|---|
 | **Spec** | ASCA Spec 03 — B2B CAP Extension (delta spec) |
 | **Document type** | Requirements (G1) |
-| **Phase** | G1 — **round 2** (round-1 feedback REF-CAP-18 folded in; production check ASCI-38 folded in) |
-| **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2: production check, limitations, open owner decision) |
+| **Phase** | G1 — **round 2 answered** (REF-CAP-19, 2026-12-17); G1 sign-off pending |
+| **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2: production check, limitations) · 2026-12-17 (round-2 answers: ErrorInfo + Redmine flow, CEP order out of scope, February sales start, release by 1/15) |
 | **Author** | Noel Palo, Lead (Kiro-assisted) |
 | **PM (sign-off)** | Hayato Kuroda (PdM) — G1 pending |
 | **SDM** | Patrick-san |
@@ -18,7 +18,7 @@
 | **Evidence** | Grounding register `projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/REPORT-00-b2b-spec-grounding.md` — every criterion below cites a row there (G-, C-, S-, R- numbers) |
 | **Sources** | Kuroda-san, Slack #prj_asch 2026-11-17 13:28, 2026-11-19 12:03 and 18:03, 2026-11-24 11:33 and 17:21; **G1 round-1 feedback 2026-12-03 17:43 (`research/CAP/REF-CAP-18-B2B-G1-Feedback-Round1-20261203.md`)**; Cristoff-san, Confluence AFH 4872699994 "B2B CAP/CIP Allocation Support — Investigation & Estimate" v7 (2026-11-23); code on `feature/ASCA/ASCA-master` @ `454e0d94` |
 | **Effort** | 20.0 pd for both specs (Scope A, buffer included) — Cristoff-san's estimate [CF §0.6], not re-estimated here |
-| **Target** | Separate release, week of 2027-01-11 (tentative, business-approved 11-24) — **at risk, see round-2 question R2-6** — not in the current ASCA / ASCI release |
+| **Target** | Separate release **by 2027-01-15** (Kuroda-san's last working day; business team request, 2026-12-17) and in any case **before the 202701 Pre run on 2/1** [R-32] — not in the 12/21 ASCA / ASCI release |
 
 ## G1 round 1 — answers received (Kuroda-san, 2026-12-03, REF-CAP-18)
 
@@ -58,7 +58,17 @@
 | R2-5 | If B2B is released after the 202701 batch (early February), how should January be handled for this order? | Kuroda-san / Accounting |
 | R2-6 | **Schedule:** 20 pd is not done by the week of 1/11 (G1 not signed off; PH working days to 1/8: 12/16–12/18, 12/21–12/23, 12/28–12/29, 1/4–1/8, shared with the ASCI fix, the release and ASCH testing). B2B sells CAP/CIP from the April 2027 plan revision. Can the target move (e.g. late January or February), and what is the latest date that works for Accounting? | Kuroda-san / SDM |
 
-**Still open, not blocking G1:** whether Cristoff-san's staging student-replacement run happened, and whether LMS works against DEV04 (Req 6.4); ASCI-40 (how order 100317741 was created, plan 20024605's products) — results will be added when ready.
+**Round-2 answers (Kuroda-san, 2026-12-17 10:00 AM and 2:49 PM, REF-CAP-19):**
+
+| # | Answer | Where it lands |
+|---|---|---|
+| R2-1 / R2-2 | B2B allocated rows go into the existing DailyRate / MonthlyRate CSVs like B2C / B2E. The exceptions the batch could not split are listed in the existing **`{YYYYMM}_09_ErrorINfo` CSV of the Pre run** (1st business day, early morning). **Accounting checks it and sends fix requests with the figures to IT via Redmine before the Final run** (2nd business day, 18:00). Nobody relays. Accounting agreed. | Req 8 rewritten; Req 6.2 limitation [R-30] |
+| R2-3 to R2-5 | Order 100317741 is a **real Executive Plan (CEP) order** (half-price trial), registered by hand in Admin. Monthly-12 with a changed amount and App 10012 are intentional. 10025 was a registration mistake; **Sales is fixing it to 10015 via Redmine**. **Keep it out of the B2B CAP / CIP rule.** | Out of scope (CEP orders) [R-31] |
+| R2-6 | B2B sells CAP / CIP from **February 2027** (not April): orders are signed in January, contracts start in February. A January-paid order is processed in the **2/1 Pre run (202701)** (daily logic picks charges by `paid_at` month) → B2B must be in production before the 2/1 run. **Release by 1/15** requested (Kuroda-san's last working day). | Introduction, Target, Req 7.4 [R-18, R-32] |
+
+**G2 design points from Kuroda-san:** the meaning of the amount columns for B2B rows in ErrorInfo; passing the allocation result to where the CSV is built; filtering by `run_id`.
+
+**Still open, not blocking G1:** the student-replacement check (Cristoff-san's staging result; whether LMS works against DEV04, Glenn-san) (Req 6.4). ASCI-40 is no longer needed for the spec (order explained by Kuroda-san).
 
 ## Introduction
 
@@ -66,7 +76,7 @@ CAP allocation detects Coaching + App bundles by `plan_id` 1016–1027 only [G-1
 
 This spec extends CAP detection to B2B plans and adds the shared B2B plan-scope rule that ASCI Spec 02 reuses (code placement: shared logic in ASCA, pulled into ASCI; ASCA is the dependency [R-19]). B2B plans are identified by the **plan's** contract type (`mst_plan.contract_type = 1`), not by a `plan_id` range, because Admin can type any plan ID [R-21]. B2C / B2E behavior does not change.
 
-B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one early case before that [R-18]. Production on 2026-12-15: no App 10022 charge on a B2B plan; one B2B order with Coaching Intensive 10025 and App 10012 (order 100317741, see round-2 questions) [R-3, R-28, R-29].
+B2B starts selling CAP/CIP from **February 2027**: orders are signed in January and contracts start in February; a January-paid order is processed in the 202701 batch (2/1 Pre) [R-18, R-32]. Production on 2026-12-15: no App 10022 charge on a B2B plan; the only B2B 10025 charges belong to an Executive Plan (CEP) order registered by mistake with 10025, which Sales is correcting to 10015 (order 100317741; out of scope) [R-3, R-28, R-29, R-31].
 
 ### Out of scope
 
@@ -77,6 +87,7 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 - B2B2C plans (`mst_plan.contract_type = 2`) — excluded by the scope rule (Req 1.5) [R-21].
 - Plan 10005951 — **covered by the rule** (`contract_type = 1`, production 2026-12-15) with no special handling; it has no Coaching / App charges, so the App-present rule leaves it out. It is **not** closed in Admin [R-27, R-28].
 - Any schema change — none needed [R-14].
+- **Executive Plan (CEP) orders** — a separate product, registered by hand in Admin (e.g. order 100317741: Monthly-12, coaching and App **10012**). They stay out of the B2B CAP / CIP rule (Kuroda-san, 2026-12-17). The App-present rule (App **10022**) already excludes them; no special case is coded. How CEP month-end `paid_price` corrections reach revenue is a separate topic [R-31].
 
 ## Glossary
 
@@ -143,7 +154,7 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 
 #### Acceptance Criteria
 
-1. WHEN the DEV04 UAT data is run with the 12/14–12/17 release code and with the B2B code, THE results SHALL show **zero difference on every B2C / B2E row**. [R-16]
+1. WHEN the DEV04 UAT data is run with the 12/21 ASCA / ASCI release code and with the B2B code, THE results SHALL show **zero difference on every B2C / B2E row**. [R-16]
 2. WHEN the November production data is run, THE results SHALL show no change on non-CAP/CIP rows, in particular B2B coaching-only charges. [R-16; R-4]
 3. THE system SHALL NOT fail the whole month on a B2B check; a failing B2B check SHALL skip only that B2B bundle. [R-16, R-23]
 
@@ -155,7 +166,7 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 
 1. THE team SHALL create DEV04 B2B test data: B2B plans with 10005 + 10022 and 10015 + 10022, multi-month contracts with the long-term discounts (6 months 5%, 12 months 10%), and B2B coaching-only charges. [R-9, R-4; CF D-8]
 2. THE DEV04 cases SHALL include charges created through `post_regStudent()` and through the B2C→B2B switch (`prorated/refund.php addContract()`), and SHALL check that Coaching and App get the same dates through both. **IF the end dates differ, THEN** the bundle is skipped as V-3 (the CAP key includes `end_date`; the batch does not guess a pair) and recorded per Req 8. [R-13; C-1]
-   - **Limitation (for Accounting):** the batch cannot correct the dates. The skipped bundle is booked as today: full amount on Coaching, App ¥0. To book it split, someone must align the Coaching and App dates **before the Final run** of that month; Accounting cannot do this itself and has to request it. **Who handles the request is a management decision (round-2 question R2-1).** What can be done after the Final run (a rerun of that month) is to be confirmed in G2.
+   - **Limitation (for Accounting):** the batch cannot correct the dates. The skipped bundle is booked as today: full amount on Coaching, App ¥0, and it is listed in the Pre run's ErrorInfo CSV (Req 8). To book it split, **Accounting sends a fix request with the figures to IT via Redmine before the Final run** (2nd business day, 18:00), and IT aligns the dates (Kuroda-san, 2026-12-17) [R-30]. What can be done after the Final run (a rerun of that month) is to be confirmed in G2.
    - Code check (bizmates.jp, Kiro, 2026-12-15): `addContract()` / `Order::computeExpireDate()` give Coaching and App the same end date when the admin enters the same start date and month count for both; different dates come from different inputs on the Admin form. If the DEV04 case shows that the switch path produces different dates anyway, a bizmates.jp fix is needed and is estimated separately.
 3. THE DEV04 run SHALL include a detection volume check with B2B coaching-only charges present. [R-4]
 4. THE team SHALL run the student-replacement check (LMS 受講生の入れ替え on a B2B student with Coaching + App) **on DEV04, right after the test data in 6.1 exists and before G2**, unless Cristoff-san confirms the staging run already gave a result. Glenn-san does the LMS step, after confirming LMS works against DEV04. Compare `trn_charge` before / after for **both students**. It SHALL pass WHEN: (a) the new student's Coaching and App charges keep the same dates, `order_no` and `plan_id`; and (b) the **original student's** Coaching and App charges are checked for whether they remain, whether their dates are shortened, and their `paid_price`, so that no revenue is booked twice. IF it fails, THEN the LMS / bizmates.jp fix is out of scope and estimated separately; the batch skips that bundle as V-3. [R-15, R-25; CF §0.5]
@@ -166,13 +177,13 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 
 #### Acceptance Criteria
 
-1. THE B2B work SHALL be built on its own branch cut from `feature/ASCA/ASCA-master` and SHALL NOT be merged into the shared branch before the 12/14–12/17 release. [R-16, R-19]
+1. THE B2B work SHALL be built on its own branch cut from `feature/ASCA/ASCA-master` and SHALL NOT be merged into the shared branch before the 12/21 ASCA / ASCI release. [R-16, R-19]
 2. BEFORE release, THE team SHALL confirm there are **0 production charges with product 10022 on B2B plans** (`mst_plan.contract_type = 1`). *(Re-run with the plan contract-type rule on 2026-12-15 (ASCI-38): **0**. Run again just before release.)* [R-3, R-16, R-21, R-28]
 3. IF the B2B release comes after the 202701 batch, THEN THE team SHALL also compare against the 202701 production output. [R-16]
-4. THE release SHALL be separate, targeting the week of 2027-01-11 (tentative). [R-17]
+4. THE release SHALL be separate and SHALL be in production **by 2027-01-15**, and in any case **before the 202701 Pre run on 2/1**, because January-paid B2B orders are processed in that run. *(Was: week of 2027-01-11, tentative.)* [R-17, R-32]
 5. WHEN the ASCA-8 Metabase query is built (post-deployment), it SHALL NOT filter on `plan_id` 1016–1027, so B2B allocated rows are included. [R-20]
 
-### Requirement 8: Visibility of B2B skips and Scope A refunds *(owner pending, R2-1)*
+### Requirement 8: Visibility of B2B skips and Scope A refunds (ErrorInfo CSV + Redmine; agreed by Accounting 2026-12-17)
 
 **User Story:** As Accounting, I want every B2B case the batch does not book automatically to reach me after each monthly run, so that I can handle it by hand.
 
@@ -181,8 +192,9 @@ B2B starts selling CAP/CIP from the April 2027 plan revision, with at most one e
 1. THE system SHALL record each B2B guard skip (Req 3.1, 3.3), each B2B incomplete / ambiguous skip (Req 3.4) and each B2B Scope A refund (Req 4) as a **`log_alloc_bundle_outcomes` row** with a B2B reason code, so that they are counted with the run. *(Today detection-level V-3 skips are log-only and not counted in `skipped_count`.)* [R-24; C-2]
 2. THE run-end summary SHALL include the number of B2B skips and B2B Scope A refunds. [R-24]
 3. THE system SHALL keep the run status unchanged by these records (a run with only B2B skips still ends COMPLETED); visibility comes from the records and counts, not from failing the run. [R-16, R-24]
-4. AFTER each **Pre** run (so there is time to act before Final), and again after Final as a confirmation, THE assigned owner SHALL check the B2B counts and SHALL report the list (student, plan, `order_no`, charge id, amount, reason) to Accounting through Kuroda-san — **or "0 B2B items" when there is none**, so Accounting knows the check was done. *(The owner is a management decision, R2-1. The data is in `log_alloc_bundle_outcomes` from the first B2B run whether or not an owner is assigned.)* [R-24]
-5. **Limitation (for Accounting):** a recorded B2B case is not booked split automatically. It stays booked as today (Coaching full amount, App ¥0, or the refund on Coaching only) until it is corrected by request (Req 6.2) or handled by hand. [R-10, R-24]
+4. THE system SHALL list each B2B case recorded in 8.1 (student, plan, `order_no`, charge id, amount, reason) in the existing **`{YYYYMM}_09_ErrorINfo` CSV** of the **Pre** run (1st business day, early morning) and of the Final run. The file is already in the Pre / Final zip sent to Accounting, so the mail code does not change. **Accounting checks it and sends fix requests with the figures to IT via Redmine before the Final run** (2nd business day, 18:00). Nobody relays between Accounting and IT. [R-24, R-30]
+5. **Limitation (for Accounting):** a listed B2B case is not booked split automatically. It stays booked as today (Coaching full amount, App ¥0, or the refund on Coaching only) until IT corrects it on Accounting's Redmine request (Req 6.2) or Accounting handles it by hand. [R-10, R-24, R-30]
+6. **G2 design points (Kuroda-san):** (a) the meaning of the ErrorInfo amount columns for B2B rows (the existing header is invoice-oriented: 請求番号, 取引先ID, 取引先名, …); (b) passing the allocation result to where the CSV is built (`errorList` in `DailyRateCalculationPreLogic` / `SendJournalsDataLogic`, while allocation runs inside the daily-rate step in `CommonUtil`); (c) filtering by `run_id`, so only the current run's B2B cases are listed. [R-30]
 
 ---
 
@@ -201,6 +213,6 @@ Not changed: Spec 01 Req 6.3 (`order_no` grouping) — reused as written [R-12].
 
 ## Dependencies
 
-1. The current ASCA / ASCI release shipped first (planned 12/14–12/17; now referred to as the 12/21 release, date to confirm); B2B branch merged after it (Req 7.1).
+1. The ASCA / ASCI release on **12/21** shipped first (Kuroda-san, 2026-12-17); B2B branch merged after it (Req 7.1).
 2. ASCI Spec 02 depends on Req 1 and Req 8 of this spec.
 3. DEV04 B2B test data (Req 6.1) before the student-replacement check (Req 6.4) and before QA.
