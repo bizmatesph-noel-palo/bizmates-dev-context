@@ -871,3 +871,33 @@ Note (Kiro): this states the **release date as 12/21**, with the ASCI-29…33 fi
 - Every reader of the table filters on the target month: the Monthly CSV (`LogMonthlyRateCalculation::getLogMonthlyRateCalculation($targetYm)`, Zipan same), the Calculation Summary (`LogDailyRateCalculation::getPaidPriceSumList()`, `target_ym = $targetYm`), the sum link (`getSumDataList()`, `target_ym` in the conditions). Other uses: `ClearCalculationLogsCommand`. No cross-month read was found.
 - So the wrong May–Nov rows do **not** affect the December or later runs. They matter only when past months are read from the DB again (past-month CSV, Metabase, audit).
 - A Final rerun for a past month on production inserts again (no delete), so it would duplicate rows. Corrected May–Nov CSVs cannot come from a production Final rerun.
+
+## 31. Glenn-san, 2026-12-17 4:58 PM (the 12 charges changed by fix 2, not in any ticket)
+Pasted by the Lead on 2026-12-17.
+> Hi @Noel san @Throy san, there are the 12 charge ids to check for investigation/confirmation:
+> Here are the 12 charge ids. Dec 16 vs Nov 27 CSV, Monthly files.
+> Bizmates (7)
+>
+> 2932807 (student 285669): Feb taken 2 → 1, expired 11 → 12
+> 2989437 (student 98866): Apr taken 5 → 4, expired 9 → 10
+> 3067373 (student 281510): May taken 4 → 3, Jun expired 11 → 12
+> 3145772 (student 269790): Jul taken 12 → 11, expired 3 → 4
+> 3148682 (student 298980): Jul taken 15 → 14, remaining 0 → 1, Aug zero row → carried 1, expired 1
+> 3162114 (student 297625): Aug taken 6 → 5, expired 0 → 1
+> 3174416 (student 294785): Sep taken 6 → 4, expired 4 → 6
+> Zipan (5)
+>
+> 11828 (student 3977): Jan taken 9 → 8, Feb expired 5 → 6
+> 12094 (student 3673): Feb taken 3 → 2, expired 2 → 3
+> 11778 (student 3963): Mar taken 12 → 11, Apr expired 0 → 1
+> 12847 (student 2034): Apr taken 2 → 1, expired 3 → 4
+> 11753 (student 3248): Jun taken 5 → 4, Jul zero row → carried 1, expired 1
+> All 12 were checked by queries someone ran on the Bizmates and Zipan DBs (I don't know which environment they ran on). They matched the Dec 16 CSV, with one exception:
+>
+> 3174416: the total of 9 matches, but the month split differs by one lesson when grouped by lesson_date instead of lesson_datetime.
+
+### Dev-side check (Kiro, 2026-12-17, accounting `origin/feature/ASC/ASC-master`, read-only)
+
+- All 12: taken goes down and expired / remaining goes up by the same amount, so each charge's total is unchanged — the count-once effect of fix 2. 4 of them (3148682, 3162114, 12094, 11753) are also in the result-22 list (§27), consistent with §28.
+- **Month rule:** `MonthlyRateCalculationLogic.php` assigns a lesson to a month by **`lesson_datetime`** (`ef.lesson_datetime >= tm.month_start AND < next month start`, lines 505–512). `lesson_date` is used only for the outer evaluation window (lines 388–389). Fix 2's first lesson per ticket is also ordered by `lesson_datetime` (line 403). The rule is from ASC-157; fix 2 did not change it. So 3174416's one-lesson difference comes from the check query grouping by `lesson_date`, not from the batch. Not confirmed on the actual lesson row (Kiro cannot query the DB) — asked Throy-san to check `lesson_date` vs `lesson_datetime` on DEV04.
+- Environment of the check queries: DEV04, per the Lead (2026-12-17); not asked in the reply.

@@ -38,6 +38,14 @@
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
 
+### Snapshot — 2026-12-17 (release 12/21 confirmed; ASCI fix QA passed; B2B G1 round 2 answered, release by 1/15; Lead on leave 12/23–1/3)
+
+- **ASCA / ASCI release: Mon 12/21**, confirmed by Glenn-san (QA regression finishes Fri 12/18) and Kuroda-san; it includes the ASCI-29…33 fix. Release prep not started in git (no PR to `release/ASC/production`). Code freeze not stated.
+- **ASCI-29…33 fix:** ASCI-36 Done; ASCI-29 passed; Kuroda-san's 3 regression checks pass; result 22 confirmed correct (no change); open: lesson check for the 12 unnamed charges (ids not shared yet), PRE vs SEND diff. May–Nov Freee data fixed by Accounting by hand; DB correction can wait (plan for January); corrected May–Nov CSVs requested (method open).
+- **B2B:** round 2 answered (REF-CAP-19): exceptions in the Pre run's `09_ErrorINfo` CSV, Accounting requests fixes via Redmine; order 100317741 is a CEP order, out of scope; sales from February. **Release by 1/15** (Kuroda-san's last working day), before the 2/1 Pre run. G1 sign-off not yet explicit. Plan (Lead's leave 12/23–1/3): G1 12/18 → G2 design + tasks 12/18–12/22 → handover to Harvey-san → dev 1/4–1/8 → DEV04 + QA 1/11–1/13 → release 1/14–1/15.
+- **ASCH:** Kuroda-san asks when we know if a fix is needed (by 12/21?). Not knowable by 12/21; dev04-only cases first (~12/22–12/23), HCI cases after the sync (early January); answer by ~1/8 for a fix by 1/15. ASCI-39 To Do.
+- **Lead on leave 12/23 → 1/3**, back 1/4.
+
 ### Snapshot — 2026-12-16 (both ASCI-29…33 fixes on DEV04 and passing run 2; release date open; B2B round 2 in preparation; ASCH = no separate release)
 
 - **ASCI-29…33 fix:** **ASCI-35** (fix 2) Done, merged (PR #339) and on DEV04 (PR #341, 12-14). **ASCI-36** (fix 1) merged into ASC-master (PR #340, 12-15 11:22) and `deployment/dev04` (PR #342, 12-15 14:01); Jira still In Progress. ASCI-34 (baseline) Done. **DEV04 run 2 (Throy-san, 12-16 10:58, exeDate 0201–1201): ASCI-29 fixed** (the 4 next-month rows are gone, −4 rows, −21,978 JPY, nothing else changed), ASCI-31 / 32 / 33 identical to run 1, controls unchanged. Open: Glenn-san's retest; ASCI-36 Zipan question (D-1; not testable on DEV04); PRE vs SEND row-by-row diff; ASCI-37 closure; Kiro has not reviewed the ASCI-35 / 36 code.
