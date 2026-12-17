@@ -616,3 +616,170 @@ Added after the ASCI-35 / 36 / 37 tickets were created (2026-12-11). Date of the
 > The booking screen checks that the lesson date is within the ticket validity, so a lesson after the charge end cannot use the old charge’s ticket. I also checked the prod monthly CSVs for May to Nov and found no such case.
 > cc: @Glenn @Roi Patrick Florentino
 
+
+## 22. Throy-san, 2026-12-15 11:13 AM (DEV04 run 1, fix 2 only)
+Direct message to the Lead (Tagalog opening translated in brackets). Pasted by the Lead on 2026-12-15.
+> Throy  [11:13 AM]
+> Good morning sir @Noel,
+> as per kiro checking all goods na daw po tayo sa fix 2. pwede ko na sir merge si fix 1 sa master branch?
+> [Translation: per Kiro's check we are all good on fix 2. Can I merge fix 1 into the master branch now?]
+>
+> DEV04 run 1 results (fix 2 only, exeDate 0201–1201)
+>
+> Fix 2 (ASCI-35): count each ticket once
+>
+> | Charge | Bug | Before (ticket) | Now (DEV04 run 1) | Result |
+> |---|---|---|---|---|
+> | Bizmates 2784950 | ASCI-31 | Jan taken 9 of 8 | Jan taken 8, 10,560 JPY | OK |
+> | Bizmates 2889463 | ASCI-31 | Feb taken 9 of 8 | Feb taken 8, 10,560 JPY | OK |
+> | Bizmates 3073269 | ASCI-31 | 16 counted (May 8, Jun 8) | May 8 + Jun 7 = 15, total 14,850 JPY (plan) | OK |
+> | Bizmates 3021375 | ASCI-31 | Apr taken 11, expired 4 | Apr taken 10, expired 5 | OK |
+> | Bizmates 3033180 | ASCI-32 | Apr 14 + May 2 = 16 of 15 | Apr 13 + May 2 = 15, total 14,107 JPY (charge) | OK |
+> | Zipan 12114 | ASCI-33 | Jan taken 6 of 5 | Jan taken 5, 13,750 JPY | OK |
+> | Zipan 11569 | ASCI-33 | Jan 10 + Feb 1 = 11 of 10 | Jan 9 + Feb 1 = 10 | OK |
+> | Zipan 12997 | ASCI-33 | Apr 1 + May 6 = 7 of 5 | Apr 1 + May 4 = 5, total 13,750 JPY (5 x 2,750) | OK |
+> | Zipan 13593 | ASCI-33 | Jul taken 6 of 5 | Jul taken 5, 13,750 JPY | OK |
+> | Zipan 12658 | ASCI-33 | May 7 + Jun 9 = 16 of 15 | May 6 + Jun 9 = 15 (15 x 2,090 JPY) | OK |
+>
+> Fix 1 (ASCI-29): still double-billed, as expected
+>
+> | Charge | End month | Next month (should disappear after fix 1) |
+> |---|---|---|
+> | 2906231 | Jun: taken 1, expired 7, 10,032 JPY | Jul: carried 7, taken 1, expired 6, 8,778 JPY |
+> | 3055177 | Jul: expired 7, 10,560 JPY | Aug: carried 7, taken 1, expired 6, 9,240 JPY |
+> | 2782285 | Mar: taken 7, expired 1, 10,560 JPY | Apr: carried 1, taken 1, 1,320 JPY |
+> | 2785060 | Mar: taken 6, expired 2, 10,560 JPY | Apr: carried 2, taken 1, expired 1, 2,640 JPY |
+>
+> These amounts match the ASCI-29 ticket. In run 2, after fix 1 is deployed, these next-month rows should be gone.
+>
+> Control charges for run 2 (these must not change)
+> 3064794, 3064745 and 3065690 show May with 15 remaining at 0 JPY, then June with 15 expired at 14,850 JPY. Each one now expires only once because ASC-311 is in the code. The production CSVs were made before ASC-311 was merged, so they expired these charges in both months.
+
+Note (Lead / Kiro): "as per kiro" refers to Kiro's 12-11 design check (DESIGN-01), not a code review. Fix 1 was merged into ASC-master at 11:22 the same day (PR #340).
+
+## 23. Glenn-san, 2026-12-15 (initial QA results on the Dec 15 CSVs)
+Team channel. Pasted by the Lead on 2026-12-15. Time of the first message not given.
+> Hi @Hayato Kuroda san @Soli Sahukar san @Noel san cc @Roi Patrick Florentino san @Throy san @Cristoff Danganan san @Harvey san. Here are my initial QA results for ASCI issues:
+> ASC bug retest, Dec 15 CSVs (ASCI-29 to 33)
+>
+> ASCI-29 (last charge reappears next month): still failing. The four charges still show the same repeated rows as before. No fix is visible in this run.
+> ASCI-30 (Zipan 14333/14334): closed. Prod confirmed both students renewed, so the October rows came from dev04 data.
+> ASCI-31 (reverted evaluations counted as taken): passed for the 4 charges in the ticket.
+> ASCI-32 (two lessons on one ticket, charge 3033180): passed. The CSV now shows 15 taken on a 15-ticket plan. The platform cause (two lessons on one ticket) is not covered by the CSV and stays open.
+> ASCI-33 (Zipan over the plan total, 5 charges): passed in the CSV. The counts are not yet checked against the actual Zipan lessons.
+> Disclaimer: testing is ongoing to find further possible bugs after the fixes. I checked only the charges named in each ticket. A wider regression pass is still pending, and the build behind the Dec 15 run isn't recorded yet. Please don't treat these as fully closed.
+>
+> [3:46 PM] I believe ASCI-29 is not yet deployed?
+
+Note (Lead / Kiro): the Dec 15 CSVs came from run 1 (fix 2 only, §22). Fix 1 reached `deployment/dev04` at 14:01 (PR #342), after run 1. ASCI-29 failing was expected.
+
+## 24. Throy-san, 2026-12-16 10:58 AM (DEV04 run 2, fix 1 + fix 2)
+Direct message to the Lead (Tagalog opening translated in brackets). Pasted by the Lead on 2026-12-16.
+> Throy  [10:58 AM]
+> Good morning sir @Noel, as per kiro sir all goods na tayo sa fix ni ASCI-36 for 29.
+> [Translation: per Kiro, we are all good on the ASCI-36 fix for ASCI-29.]
+>
+> DEV04 run 2 results (fix 2 + fix 1, exeDate 0201–1201)
+>
+> Fix 1 (ASCI-36) removes exactly the four bad rows of ASCI-29 and changes nothing else. Fix 2 (ASCI-35) results are the same as run 1.
+>
+> ASCI-29 (fix 1): fixed
+> The row in the month after the order's end month is gone for all four charges.
+>
+> | Charge | End month | Next-month row in run 1 | Run 2 |
+> |---|---|---|---|
+> | 2906231 | Jun | Jul: carried 7, taken 1, expired 6, 8,778 JPY | gone |
+> | 3055177 | Jul | Aug: carried 7, taken 1, expired 6, 9,240 JPY | gone |
+> | 2782285 | Mar | Apr: carried 1, taken 1, 1,320 JPY | gone |
+> | 2785060 | Mar | Apr: carried 2, taken 1, expired 1, 2,640 JPY | gone |
+>
+> ASCI-31, 32, 33 (fix 2): still fixed
+> Every case in run 2 is identical to run 1.
+>
+> | Ticket | Charge | Run 2 result | Result |
+> |---|---|---|---|
+> | ASCI-31 | Bizmates 2784950 | Jan taken 8, 10,560 JPY | OK |
+> | ASCI-31 | Bizmates 2889463 | Feb taken 8, 10,560 JPY | OK |
+> | ASCI-31 | Bizmates 3073269 | May 8 + Jun 7 = 15, total 14,850 JPY | OK |
+> | ASCI-31 | Bizmates 3021375 | Apr taken 10, expired 5 | OK |
+> | ASCI-32 | Bizmates 3033180 | Apr 13 + May 2 = 15, total 14,107 JPY | OK |
+> | ASCI-33 | Zipan 12114 | Jan taken 5, 13,750 JPY | OK |
+> | ASCI-33 | Zipan 11569 | Jan 9 + Feb 1 = 10 | OK |
+> | ASCI-33 | Zipan 12997 | Apr 1 + May 4 = 5, total 13,750 JPY | OK |
+> | ASCI-33 | Zipan 13593 | Jul taken 5, 13,750 JPY | OK |
+> | ASCI-33 | Zipan 12658 | May 6 + Jun 9 = 15 | OK |
+>
+> Control charges: unchanged
+>
+> | Charge | May | June | Result |
+> |---|---|---|---|
+> | 3064794, 3064745, 3065690 | 15 remaining / 0 JPY | 15 expired / 14,850 JPY | Unchanged |
+>
+> Whole-file comparison with run 1
+>
+> | Check | Run 1 | Run 2 | Difference |
+> |---|---|---|---|
+> | Monthly rows | 12,602 | 12,598 | -4 (the four ASCI-29 rows) |
+> | Rows added in run 2 | - | 0 | none |
+> | Rows with changed values | - | 0 | none |
+> | Paid total (JPY) | 99,328,154 | 99,306,176 | -21,978 |
+>
+> The paid total drops by 21,978 JPY, which equals 1,320 + 9,240 + 2,640 + 8,778, the four removed rows.
+>
+> File completeness
+> All 22 zips are complete (SEND 26 files and PRE 7 files per zip, no empty files), and the files match run 1. The PRE monthly files have the same row count (12,598) as the SEND files, but PRE and SEND values were not compared row by row.
+>
+> Not testable on DEV04: Zipan 13788 (only an October expiry row, same as run 1) and Zipan 15023 (no rows in either run).
+
+Note (Kiro, arithmetic only, CSVs not opened): 12,602 − 12,598 = 4 rows; 1,320 + 9,240 + 2,640 + 8,778 = 21,978 = 99,328,154 − 99,306,176, the same total as the ASCI-29 ticket.
+
+## 25. Glenn-san and Kuroda-san, 2026-12-16 3:16 PM – 4:17 PM (ASCI-29 retest and regression)
+ASCx team channel. Pasted by the Lead on 2026-12-16.
+> Glenn  [20261216 3:16 PM]
+> Hi @Hayato Kuroda san @Soli Sahukar san @Noel san cc @Roi Patrick Florentino san @Throy san @Cristoff Danganan san @Harvey san. For ASCI-29, the result is passed and I am ongoing regression for possible checks
+>
+> 2906231 (Jun → Jul): June is unchanged (taken 1, expired 7, paid 10,032 JPY). The July row is gone. It was carried 7, taken 1, expired 6, 8,778 JPY.
+> 3055177 (Jul → Aug): July is unchanged (taken 1, expired 7, paid 10,560 JPY). The August row is gone. It was 9,240 JPY.
+> 2782285 (Mar → Apr): March is unchanged (taken 7, expired 1, paid 10,560 JPY). The April row is gone. It was 1,320 JPY.
+> 2785060 (Mar → Apr): March is unchanged (taken 6, expired 2, paid 10,560 JPY). The April row is gone. It was 2,640 JPY.
+>
+> Hayato Kuroda  [20261216 3:21 PM]
+> Thakn you @Glenn san
+> Will you do the regression test? to check like following:
+> ・Same-order renewal still shows carried_over in the next month
+> ・Remaining tickets on a true last charge still expire as before
+> ・Zipan output is unchanged
+>
+> Glenn  [20261216 3:52 PM]
+> Hi @Hayato Kuroda san question for clarification. Do you mean the 3 items should be not replicated anymore?
+>
+> Hayato Kuroda  [20261216 3:57 PM]
+> Ah no @Glenn san they should still work after the fix.
+>
+> Glenn  [20261216 4:17 PM]
+> Hi @Hayato Kuroda san @Noel san. the 3 items still hold as pass but with some caveats: But I will investigate and test the caveats further
+>
+> Same-order renewal still shows carried_over: pass.
+> No row with a legitimate carry disappeared. The carry chain (remaining in one month equals carried_over in the next) has 2 breaks left, down from 6. The 2 are Zipan 14333 and 14334, the dev04 artifact from ASCI-30.
+> The ASCI-29 fix removed only the 4 ghost rows. Everything else in the Dec 15 and Dec 16 files is identical, apart from those rows' Summary lines.
+>
+> Remaining tickets on a true last charge still expire as before: pass for the ASCI-29 fix.
+> The original-month expiry on the four fixed charges is unchanged (7, 7, 1 and 2 tickets).
+> Against Nov 27, 18 rows now expire one more ticket than before. That is the ASCI-31/32/33 count-once fix, not ASCI-29: a ticket counted as taken twice now expires, and each such row's total of taken, expired and remaining is unchanged. So "as before" is exact for the ASCI-29 fix, not against Nov 27.
+>
+> Zipan output is unchanged: pass for the ASCI-29 fix.
+> Dec 15 and Dec 16 have no Zipan difference at all.
+> Against Nov 27, 15 Zipan Monthly rows changed because of ASCI-33. Daily and Invoice are identical.
+> The Zipan October rows for 14333 and 14334 are still there, unchanged.
+>
+> Open items (Still part of regression)
+>
+> 12 charges changed by the count-once fix but are not named in any ticket. They look right by pattern but are not checked against lessons.
+> Whether a returned result-22 ticket should stay uncounted needs dev to confirm.
+
+### Dev-side check (Kiro, 2026-12-16, accounting `origin/feature/ASC/ASC-master`, read-only)
+
+- **Zipan has fix 1.** `MonthlyRateCalculationLogic.php` builds Bizmates and Zipan with separate queries: `generateBizmatesQuery()` (line 302) and `generateZipanQuery()` (line 906). The ASCI-36 commit `66ec13fd` changes both (hunks around old lines 753–881 in the Bizmates query and 1272–1436 in the Zipan query). "Zipan output unchanged" is expected: DEV04 has no Zipan case like ASCI-29. `MonthlyRateCalculationPreLogic.php` got the same +27 lines; its hunks were not opened.
+- **Result 22.** The batch counts an evaluation only when `e.status = 1 AND e.result IN (0, 1, 2, 3, 4)` (lines 382–383, 978–979, 1170). The `result IN (0–4)` rule predates the fix (ASC-164), so a result-22 evaluation was never counted by itself. Fix 2 added `status = 1`, so a reverted evaluation (status 0) on the same ticket no longer counts. A ticket whose only countable lesson was reverted is now uncounted. Whether a returned (result 22) lesson should count is a business rule for Kuroda-san. The meaning of result 22 was not checked.
+- **The 12 unnamed charges** are expected: fix 2 applies to every charge with a reverted or double-counted lesson, not only the ticket examples. Remaining check: list the `trn_evaluation` rows per ticket for those 12 charges on DEV04.
+- Reply drafted by Kiro for the Lead (sending not confirmed).
