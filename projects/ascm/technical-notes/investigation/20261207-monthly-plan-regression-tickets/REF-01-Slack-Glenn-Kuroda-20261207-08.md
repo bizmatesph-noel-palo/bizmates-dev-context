@@ -901,3 +901,26 @@ Pasted by the Lead on 2026-12-17.
 - All 12: taken goes down and expired / remaining goes up by the same amount, so each charge's total is unchanged — the count-once effect of fix 2. 4 of them (3148682, 3162114, 12094, 11753) are also in the result-22 list (§27), consistent with §28.
 - **Month rule:** `MonthlyRateCalculationLogic.php` assigns a lesson to a month by **`lesson_datetime`** (`ef.lesson_datetime >= tm.month_start AND < next month start`, lines 505–512). `lesson_date` is used only for the outer evaluation window (lines 388–389). Fix 2's first lesson per ticket is also ordered by `lesson_datetime` (line 403). The rule is from ASC-157; fix 2 did not change it. So 3174416's one-lesson difference comes from the check query grouping by `lesson_date`, not from the batch. Not confirmed on the actual lesson row (Kiro cannot query the DB) — asked Throy-san to check `lesson_date` vs `lesson_datetime` on DEV04.
 - Environment of the check queries: DEV04, per the Lead (2026-12-17); not asked in the reply.
+
+## 32. Throy-san, 2026-12-17 6:19 PM (charge 3174416 on DEV04)
+> Hi @Noel san @Glenn san, I checked charge 3174416 on DEV04. Lessons counted by the batch (one per ticket):
+>
+> | ticket | eval_id | lesson_date | lesson_datetime | month (batch) |
+> |---|---|---|---|---|
+> | 73316000 | 30330804 | 2026-08-23 | 2026-08-23 21:00 | Aug |
+> | 73316001 | 30398937 | 2026-08-30 | 2026-08-30 19:00 | Aug |
+> | 73316002 | 30399313 | 2026-08-30 | 2026-08-30 20:00 | Aug |
+> | 73316003 | 30401727 | 2026-08-30 | 2026-08-31 00:00 | Aug |
+> | 73316004 | 30408495 | 2026-08-31 | 2026-08-31 19:30 | Aug |
+> | 73316005 | 30411988 | 2026-08-31 | 2026-09-01 00:00 | Sep <- different month |
+> | 73316006 | 30419365 | 2026-09-01 | 2026-09-01 20:00 | Sep |
+> | 73316007 | 30422964 | 2026-09-01 | 2026-09-02 00:00 | Sep |
+> | 73316008 | 30433437 | 2026-09-02 | 2026-09-03 00:00 | Sep |
+>
+> • By lesson_datetime (batch): Aug 5 / Sep 4, total 9 (matches the Dec 16 CSV).
+> • By lesson_date: Aug 6 / Sep 3, total 9.
+> • The difference is one lesson, eval 30411988: lesson_date 08-31, lesson_datetime 09-01 00:00 (midnight slot). So it is the lesson_datetime rule (ASC-157), not fix 2.
+>
+> Thank you!
+
+Note (Kiro): confirms §31. Every 00:00 lesson in the table has `lesson_date` = the previous day, so the two columns disagree only for a 00:00 lesson on the 1st of a month; totals never change. This is the existing ASC-157 month rule, not part of ASCI-29…33. **The 12-charge check is closed.** If Accounting ever wants midnight lessons on the 1st booked to the previous month, that is a separate change (not raised).
