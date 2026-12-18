@@ -924,3 +924,12 @@ Pasted by the Lead on 2026-12-17.
 > Thank you!
 
 Note (Kiro): confirms §31. Every 00:00 lesson in the table has `lesson_date` = the previous day, so the two columns disagree only for a 00:00 lesson on the 1st of a month; totals never change. This is the existing ASC-157 month rule, not part of ASCI-29…33. **The 12-charge check is closed.** If Accounting ever wants midnight lessons on the 1st booked to the previous month, that is a separate change (not raised).
+
+## 33. Kuroda-san, 2026-12-18 10:00 AM (May–Nov CSVs: production dump to a dev environment?)
+Part of his reply to the Lead's combined message of 2026-12-17; the B2B part (G1 sign-off) is in `research/CAP/REF-CAP-19-B2B-G1-Feedback-Round2-20261217.md` §4.
+> ASCI-29 to 33
+> - I'm checking the deadline with Accounting.
+> - Question: would it be easier to dump production data to a dev environment and run the existing batch for May-Nov, instead of a separate read-only process?
+> - Please note dev04 DB is frozen until 12/21 and the ASCH test data / HCI sync should not be overwritten.
+
+Note (Kiro): open decision for the Lead — how to produce the corrected May–Nov CSVs (production dump to a non-dev04 environment and run the fixed batch, vs a read-only script). dev04 cannot be used (frozen until 12/21; ASCH data must be kept). Deadline from Accounting pending.

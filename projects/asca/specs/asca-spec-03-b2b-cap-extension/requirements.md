@@ -8,12 +8,12 @@
 |---|---|
 | **Spec** | ASCA Spec 03 — B2B CAP Extension (delta spec) |
 | **Document type** | Requirements (G1) |
-| **Phase** | G1 — **round 2 answered** (REF-CAP-19, 2026-12-17); G1 sign-off pending |
+| **Phase** | **G1 signed off by Kuroda-san, 2026-12-18** (REF-CAP-19 §4). Next: G2 design + tasks (Harvey-san, Lead reviews before 12/23) |
 | **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2: production check, limitations) · 2026-12-17 (round-2 answers: ErrorInfo + Redmine flow, CEP order out of scope, February sales start, release by 1/15) |
 | **Author** | Noel Palo, Lead (Kiro-assisted) |
-| **PM (sign-off)** | Hayato Kuroda (PdM) — G1 pending |
+| **PM (sign-off)** | Hayato Kuroda (PdM) — **G1 signed off 2026-12-18**. Business-side contact if the release moves past 1/15: **Soli-san** |
 | **SDM** | Patrick-san |
-| **Audience** | PM (Kuroda-san), SDM (Patrick-san), Dev (Cristoff, Throy), QA (Glenn) |
+| **Audience** | PM (Kuroda-san), SDM (Patrick-san), Dev (Harvey, Cristoff, Throy), QA (Glenn) |
 | **Companion spec** | `asci-spec-02-b2b-cip-extension` (CIP side; depends on this spec) |
 | **Evidence** | Grounding register `projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/REPORT-00-b2b-spec-grounding.md` — every criterion below cites a row there (G-, C-, S-, R- numbers) |
 | **Sources** | Kuroda-san, Slack #prj_asch 2026-11-17 13:28, 2026-11-19 12:03 and 18:03, 2026-11-24 11:33 and 17:21; **G1 round-1 feedback 2026-12-03 17:43 (`research/CAP/REF-CAP-18-B2B-G1-Feedback-Round1-20261203.md`)**; Cristoff-san, Confluence AFH 4872699994 "B2B CAP/CIP Allocation Support — Investigation & Estimate" v7 (2026-11-23); code on `feature/ASCA/ASCA-master` @ `454e0d94` |
@@ -194,7 +194,7 @@ B2B starts selling CAP/CIP from **February 2027**: orders are signed in January 
 3. THE system SHALL keep the run status unchanged by these records (a run with only B2B skips still ends COMPLETED); visibility comes from the records and counts, not from failing the run. [R-16, R-24]
 4. THE system SHALL list each B2B case recorded in 8.1 (student, plan, `order_no`, charge id, amount, reason) in the existing **`{YYYYMM}_09_ErrorINfo` CSV** of the **Pre** run (1st business day, early morning) and of the Final run. The file is already in the Pre / Final zip sent to Accounting, so the mail code does not change. **Accounting checks it and sends fix requests with the figures to IT via Redmine before the Final run** (2nd business day, 18:00). Nobody relays between Accounting and IT. [R-24, R-30]
 5. **Limitation (for Accounting):** a listed B2B case is not booked split automatically. It stays booked as today (Coaching full amount, App ¥0, or the refund on Coaching only) until IT corrects it on Accounting's Redmine request (Req 6.2) or Accounting handles it by hand. [R-10, R-24, R-30]
-6. **G2 design points (Kuroda-san):** (a) the meaning of the ErrorInfo amount columns for B2B rows (the existing header is invoice-oriented: 請求番号, 取引先ID, 取引先名, …); (b) passing the allocation result to where the CSV is built (`errorList` in `DailyRateCalculationPreLogic` / `SendJournalsDataLogic`, while allocation runs inside the daily-rate step in `CommonUtil`); (c) filtering by `run_id`, so only the current run's B2B cases are listed. [R-30]
+6. **G2 design points (Kuroda-san):** (a) the meaning of the ErrorInfo amount columns for B2B rows (the existing header is invoice-oriented: 請求番号, 取引先ID, 取引先名, …); (b) passing the allocation result to where the CSV is built (`errorList` in `DailyRateCalculationPreLogic` / `SendJournalsDataLogic`, while allocation runs inside the daily-rate step in `CommonUtil`); (c) filtering by `run_id`, so only the current run's B2B cases are listed; **(d) the Final run can skip the daily-rate step, so allocation does not run in Final — the ErrorInfo B2B cases SHALL therefore be read from the DB (`log_alloc_bundle_outcomes`) by `run_id`, not passed in memory from the allocation step** (Kuroda-san, G1 sign-off 2026-12-18); **(e) what happens to a B2B case that cannot be fixed before the Final run** (to decide in G2 with Accounting). [R-30, R-33]
 
 ---
 
@@ -213,6 +213,6 @@ Not changed: Spec 01 Req 6.3 (`order_no` grouping) — reused as written [R-12].
 
 ## Dependencies
 
-1. The ASCA / ASCI release on **12/21** shipped first (Kuroda-san, 2026-12-17); B2B branch merged after it (Req 7.1).
+1. The ASCA / ASCI release on **12/21** ships first (Kuroda-san, 2026-12-17); B2B branch merged after it (Req 7.1).
 2. ASCI Spec 02 depends on Req 1 and Req 8 of this spec.
 3. DEV04 B2B test data (Req 6.1) before the student-replacement check (Req 6.4) and before QA.

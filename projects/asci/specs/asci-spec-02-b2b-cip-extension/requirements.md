@@ -8,10 +8,10 @@
 |---|---|
 | **Spec** | ASCI Spec 02 — B2B CIP Extension (delta spec) |
 | **Document type** | Requirements (G1) |
-| **Phase** | G1 — **round 2 answered** (REF-CAP-19, 2026-12-17); G1 sign-off pending |
+| **Phase** | **G1 signed off by Kuroda-san, 2026-12-18** (REF-CAP-19 §4). Next: G2 design + tasks (Harvey-san, Lead reviews before 12/23) |
 | **Date** | 2026-12-02 (initial draft) · 2026-12-07 (round-1 feedback folded in) · 2026-12-16 (round 2) · 2026-12-17 (round-2 answers) |
 | **Author** | Noel Palo, Lead (Kiro-assisted) |
-| **PM (sign-off)** | Hayato Kuroda (PdM) — G1 pending |
+| **PM (sign-off)** | Hayato Kuroda (PdM) — **G1 signed off 2026-12-18**. Business-side contact if the release moves past 1/15: **Soli-san** |
 | **SDM** | Patrick-san |
 | **Audience** | PM (Kuroda-san), SDM (Patrick-san), Dev (Cristoff, Throy), QA (Glenn) |
 | **Depends on** | `asca-spec-03-b2b-cap-extension` Req 1 (shared B2B plan-scope rule), pulled from ASCA into ASCI |
@@ -130,5 +130,5 @@ This spec applies the shared B2B plan-scope rule from ASCA Spec 03 to the CIP co
 ## Dependencies
 
 1. ASCA Spec 03 Req 1 (shared rule) available on the ASCA B2B branch and pulled into the ASCI B2B branch.
-2. ASCA / ASCI 12/21 release shipped first.
+2. The ASCA / ASCI 12/21 release ships first.
 3. DEV04 B2B CIP test data before QA.

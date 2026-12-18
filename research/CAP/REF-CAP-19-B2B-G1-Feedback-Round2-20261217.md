@@ -9,7 +9,7 @@
 | **Source** | ASCx team Slack channel, 2026-12-16 6:23 PM → 2026-12-17 3:20 PM, pasted by the Lead on 2026-12-17 |
 | **Reviewed drafts** | Confluence AFH 4891639827 (ASCA Spec 03, v4), 4891377703 (ASCI Spec 02, v2), 4891476025 (grounding register, v5) |
 | **Previous round** | `REF-CAP-18-B2B-G1-Feedback-Round1-20261203.md` |
-| **Verdict** | Not signed off yet. All six round-2 questions answered; new deadline (release by 1/15) |
+| **Verdict** | **G1 signed off 2026-12-18** (§4). All six round-2 questions answered; release by 1/15 |
 | **Captured by** | Noel Palo, Lead · assisted by Kiro |
 
 ---
@@ -350,3 +350,39 @@ Same channel, in parallel with the round-2 answers above. Throy-san's tables are
 | `log_freee_invoices` is in the Bizmates DB (Metabase "Bizmates (bizmates.jp)"); no row for this order yet (last load 2026-12-02 18:00, before the order); Kuroda-san re-checks after the 1/1 run | Throy-san 2:37 PM |
 | **202612 batch (Pre 1/1):** `paid_at` is in December, so the order is in the 202612 batch (Kuroda-san 10:00 AM, Throy-san 10:46 AM). Monthly CSV: no 202612 row (first ticket 2027-01-04). Other `paid_at`-based CSVs: not checked (Throy-san) | Throy-san 2:37 PM |
 | **ASCI-40 (Q7):** answered by Throy-san's queries and Kuroda-san's 2:51 PM note ("No further queries needed for now") | — |
+
+---
+
+## 4. G1 sign-off (Kuroda-san, 2026-12-18 10:00 AM) — verbatim
+
+Team Slack channel. Reply to the Lead's combined message of 2026-12-17 (DB timing, B2B round 2 + plan, ASCH).
+
+> **Hayato Kuroda [2026-12-18 10:00 AM]**
+> Hi @Noel san
+> cc: @Roi Patrick Florentino @Glenn @Throy
+> Thank you for putting both specs together so quickly and for the plan to release by 1/15.
+>
+> ASCI-29 to 33
+> - I'm checking the deadline with Accounting.
+> - Question: would it be easier to dump production data to a dev environment and run the existing batch for May-Nov, instead of a separate read-only process?
+> - Please note dev04 DB is frozen until 12/21 and the ASCH test data / HCI sync should not be overwritten.
+>
+> B2B G1 is signed off. Please go ahead with the design.
+> - Notes for G2:
+> -- The Final run can skip the daily-rate step. Then allocation does not run, so B2B cases for ErrorInfo should be read from the DB by run_id.
+> -- What to do with a B2B case that cannot be fixed before the Final run.
+> -- Small wording: "the 12/21 release shipped first" → "ships first".
+>
+> The draft plan works for us. If the release moves past 1/15, Soli san will be the contact on our side.
+> Thank you
+
+### What it decides
+
+| # | Item | Effect |
+|---|---|---|
+| S-1 | **B2B G1 signed off** (ASCA Spec 03, ASCI Spec 02). "Please go ahead with the design." | Phase → G1 signed off 2026-12-18; G2 (design + tasks) starts — Harvey-san, Lead reviews before 12/23 |
+| S-2 | **G2 note:** the Final run can skip the daily-rate step, so allocation does not run in Final; the ErrorInfo B2B cases must be **read from the DB by `run_id`** (not passed in memory from the allocation step) | ASCA Spec 03 Req 8.6 (new item d) |
+| S-3 | **G2 note:** what to do with a B2B case that cannot be fixed before the Final run | ASCA Spec 03 Req 8.6 (new item e) — open design / Accounting decision |
+| S-4 | Wording: Dependencies 1 "shipped first" → "ships first" | ASCA Spec 03 Dependencies 1 (also ASCI Spec 02 Dependencies 2) |
+| S-5 | **Plan accepted** (G1 12/18 → G2 12/18–12/22 → dev 1/4–1/8 → QA 1/11–1/13 → release 1/14–1/15). If the release moves past 1/15, **Soli-san** is the contact on the business side | Target unchanged; contact recorded |
+| S-6 | ASCI-29…33: Accounting deadline being checked; **proposal: dump production data to a dev environment and run the existing batch for May–Nov** (instead of a separate read-only process); **dev04 DB frozen until 12/21**; the ASCH test data / HCI sync on dev04 must not be overwritten | Not B2B — tracked under ASCI-29…33 (REF-01 / tracker) |
