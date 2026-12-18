@@ -119,14 +119,24 @@ feature/ASCA/ASCA-master → deployment/ASC/dev04
 feature/ASCI/ASCI-master → deployment/ASC/dev04
 ```
 
-**Rule 3 — release:** each project master is merged into the release branch on its own, then the release branch into main:
+**Rule 3 — release:** each project master is merged into the release branch on its own, then the release branch into the repo's production branch:
 
 ```
+accounting_related_system_for_freee:
 feature/ASC/ASC-master   → release/ASC/production
 feature/ASCA/ASCA-master → release/ASC/production
 feature/ASCI/ASCI-master → release/ASC/production
 release/ASC/production   → main
+
+ls-database-migrations:
+feature/ASCA/ASCA-master → release/ASC/production
+feature/ASCI/ASCI-master → release/ASC/production
+release/ASC/production   → deployment/production
 ```
+
+The Lead merges the master → `release/ASC/production` PRs by hand, then creates the release PR(s) (`release/ASC/production` → `main` / `deployment/production`) for the release plan and LDRM ticket. **Deploy order: ls-database-migrations first** (tables before code).
+
+**12/21 release (Lead, 2026-12-18):** PRs accounting #343, #344, #345 and ls-db #1080, #1081 (master → release; to be merged by the Lead, not by Kiro); release plan AFH 4924375048 ("(DRAFT)[Release Plan] ASC[M/A/I] Changes - (20261221)"); LDRM-3031 "[ASC - (M/A/I)] Release - 20261221" (due 12-21). **Kiro does not run git commands or merge anything for the release.**
 
 **Fix branches (ASCI-35 / 36 pattern):** `feature/ASC/ASCI-XXX-fix-N` from ASC-master → PR into ASC-master → release/ASC/production → main. For DEV04: merge it into `feature/dev04/ASCI-XXX-fix-N`, PR into the DEV04 deployment branch (as done for ASCI-35 PR #341 and ASCI-36 PR #342).
 
