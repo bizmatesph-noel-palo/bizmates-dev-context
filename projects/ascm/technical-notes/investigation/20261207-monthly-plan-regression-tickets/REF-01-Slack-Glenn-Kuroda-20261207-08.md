@@ -933,3 +933,33 @@ Part of his reply to the Lead's combined message of 2026-12-17; the B2B part (G1
 > - Please note dev04 DB is frozen until 12/21 and the ASCH test data / HCI sync should not be overwritten.
 
 Note (Kiro): open decision for the Lead — how to produce the corrected May–Nov CSVs (production dump to a non-dev04 environment and run the fixed batch, vs a read-only script). dev04 cannot be used (frozen until 12/21; ASCH data must be kept). Deadline from Accounting pending.
+
+## 34. Kuroda-san, 2026-12-21 11:16 AM and 11:30 AM; Lead 11:43 AM; Kuroda-san 12:31 PM (no prod DB fix; May–Nov CSVs from a prod dump on dev04)
+cc: Patrick-san (Roi Patrick Florentino), Glenn-san, Harvey-san.
+> **Kuroda-san 11:16 AM:** Sorry we may not need to correct data in prod. Let me sort out
+>
+> **Kuroda-san 11:30 AM:** Since the cause of discrepancies was the wrong logic on Accounting System, we don't need to fix prod DB. Sorry for confusing.
+>
+> [Plan]
+> 1. Prod DB dump
+> 2. Load to dev04
+> 3. Run the fixed batch for 202605 to 202611 in order
+>
+> [Note]
+> - dev04 runs the same code as today's production release (with fix 1 and fix 2).
+> - Nothing is sent to freee from dev04. We only need the CSVs.
+> - If log rows for those months already exist in the dump, they are replaced, not duplicated.
+> - After the run, please provide them to me.
+> - I'll check a diff against the original prod CSVs (by charge_id and target_ym). The dump is current data, so some differences may come from data changed after each month's run. I will check that only the known charges changed.
+>
+> For each step plz let me know the schedule once you find out. Thank you.
+>
+> **Lead 11:43 AM:** Thank you for the clarification Kuroda-san. Regarding the plan, first we need to have the ASC deployed to production before we can ask devops to get a db dump.
+>
+> **Kuroda-san 12:31 PM:** Yes sure Noel san, plz
+
+Note (Kiro, 12-21): supersedes the 12-18 open question (§33) and the earlier "DB correction in January" plan (§29–§30): **no production DB correction**; the corrected May–Nov CSVs come from a production dump loaded to dev04 with the fixed batch run month by month (202605 → 202611). Precondition met: ASC released to production 12-21 (LDRM-3031). Next: ask DevOps for the dump and share the schedule per step. Points to settle before the dump (not raised with Kuroda-san yet):
+- **dev04 data is overwritten** — Glenn-san's ASCH test data, the planned HCI sync, and the dev04 data for B2B QA (1/11–1/13). Agree the order (May–Nov run first, then rebuild ASCH / B2B data, or the reverse).
+- **"Replaced, not duplicated" to verify in code** — the Pre command's delete is scoped by `target_ym` (ASC-307); whether the Final path deletes before inserting was not checked (earlier finding: Final only inserts).
+- **dev04 code** — `deployment/dev04` has the fixes plus dev04-only changes; to match production exactly, deploy `main` (`87838d7`) to dev04 for the run.
+- **Production data on dev04** — confirm with DevOps whether masking is required.

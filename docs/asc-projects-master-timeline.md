@@ -47,6 +47,7 @@
   - **Accounting #346** merged 16:15 JST (engine + ASCI-29…33 fix ASCI-35 / 36 + ASCA-94); deployed by `git pull` on prod-manage (HEAD `87838d7`); **verified** — the accounting app (`php81`) reads the same 3 reference prices; ls-db and accounting both on `bizmates_new` @ `rds-bizmates.bizmates.internal`.
   - Not done in this release: view `v_alloc_prorations_active` (not used by the accounting code; `db:migrate-view-table` recreates every view).
 - **Next production runs on the new code (from the prod crontab):** **Pre Fri 2027-01-01 06:00 JST** (`pre.sh`: MonthlyRateCalculationPre → DailyRateCalculationPre) and **Final 2027-01-05 18:00** (`send.sh`; December data, CAP allocation for 202612 per ASCA-94); first CIP / CAP sales data in the 202701 batch (2/1 06:00 Pre, 2/2 18:00 Final). Proposed: Lead checks the 1/1 Pre log on 1/4, before the 1/5 Final.
+- **ASCI-29…33 May–Nov (Kuroda-san 12-21, REF-01 §34):** **no production DB fix** (cause was the accounting logic). Corrected May–Nov CSVs: production dump → dev04 → fixed batch for 202605 → 202611 in order → CSVs to Kuroda-san for a diff by `charge_id` + `target_ym`. Dump to be requested from DevOps now that the release is done; schedule per step owed to Kuroda-san. The dump overwrites dev04 (ASCH test data, HCI sync, B2B QA 1/11–1/13) → order to agree.
 - **Open:** `price_flag = 4` prices in `mst_new_price_listing` since 12-01 (10005 = 20,500, 10015 = 38,500) vs the seeded `price_flag = 2` values — ask Kuroda-san; `send.sh` order double-check (DEVOPS-7251); Miyachi-san / Soli-san not recorded; ASCI-35 / 36 not in the plan's Jira list.
 - **B2B:** G1 signed off 12-18; G2 by Harvey-san 12/18–12/22; dev 1/4–1/8; QA 1/11–1/13; release 1/14–1/15. **ASCH:** dev04 freeze ends with the release → HCI sync and testing can start (LDRM-3028 HCI v1.1 also due 12-21).
 - **Lead on leave 12/23 → 1/3**, back 1/4.
@@ -987,6 +988,7 @@ ASC is NOT blocked by upstream timelines:
 | ~2026/12/12 | QA sign-off |
 | **2026/12/17** | **Production deadline** (baseline; actual release 12/21) |
 | ✅ **2026/12/21** | **ASCM / ASCA / ASCI released to production** (LDRM-3031): ls-db #1082 14:52 JST (13 migrations, batch 40) → ls-db `ReferencePriceSeeder` ~16:05 JST (3 rows) → accounting #346 16:15 JST. Includes the ASCI-29…33 fix and ASCA-94. |
+| 2026/12/21 | **ASCI-29…33: no production DB fix** (Kuroda-san). Corrected May–Nov CSVs from a production dump on dev04 (fixed batch 202605 → 202611); dump requested after the release. |
 | **2027/01/01** | **First batch run on the released code: Pre 06:00 JST** (prod crontab `pre.sh`); Final 1/5 18:00 (`send.sh`); Lead checks the Pre log on 1/4 |
 
 ---
