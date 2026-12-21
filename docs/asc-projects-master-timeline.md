@@ -34,9 +34,22 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-12-16)
+## ⚠️ Status / Actuals (as of 2026-12-21)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-21 (✅ ASCM / ASCA / ASCI released to production; first run on the new code still to watch; Lead's last 2 days before leave)
+
+- **Released 12/21** (baseline deadline 12/17 → 2 working days late, agreed with Kuroda-san / Glenn-san). LDRM-3031, DevOps Yuxuan Liu, release plan AFH 4924375048 (v14).
+  - Lead merged the master → release PRs ~10:05 JST (accounting #343 / #344 / #345, ls-db #1080 / #1081). `release/ASC/production` was 0 behind `main` and ls-db `deployment/production`.
+  - **ls-db #1082** merged 14:52 JST; 13 alloc migrations (12 tables + FK / unique keys) ran on container start, batch 40.
+  - **Reference prices:** ls-db `Database\Seeders\Bizmates\ReferencePriceSeeder` run ~16:05 JST, 3 rows (10005 = 18,000; 10015 = 36,000; 10022 = 3,618; effective_from 2026-12-01). The 1st attempt with `--database=bizmates_mysql` failed (connection refused, no data); the alloc tables are on the default `mysql` connection.
+  - **Accounting #346** merged 16:15 JST (engine + ASCI-29…33 fix ASCI-35 / 36 + ASCA-94); deployed by `git pull` on prod-manage (HEAD `87838d7`); **verified** — the accounting app (`php81`) reads the same 3 reference prices; ls-db and accounting both on `bizmates_new` @ `rds-bizmates.bizmates.internal`.
+  - Not done in this release: view `v_alloc_prorations_active` (not used by the accounting code; `db:migrate-view-table` recreates every view).
+- **Next production runs on the new code (from the prod crontab):** **Pre Fri 2027-01-01 06:00 JST** (`pre.sh`: MonthlyRateCalculationPre → DailyRateCalculationPre) and **Final 2027-01-05 18:00** (`send.sh`; December data, CAP allocation for 202612 per ASCA-94); first CIP / CAP sales data in the 202701 batch (2/1 06:00 Pre, 2/2 18:00 Final). Proposed: Lead checks the 1/1 Pre log on 1/4, before the 1/5 Final.
+- **Open:** `price_flag = 4` prices in `mst_new_price_listing` since 12-01 (10005 = 20,500, 10015 = 38,500) vs the seeded `price_flag = 2` values — ask Kuroda-san; `send.sh` order double-check (DEVOPS-7251); Miyachi-san / Soli-san not recorded; ASCI-35 / 36 not in the plan's Jira list.
+- **B2B:** G1 signed off 12-18; G2 by Harvey-san 12/18–12/22; dev 1/4–1/8; QA 1/11–1/13; release 1/14–1/15. **ASCH:** dev04 freeze ends with the release → HCI sync and testing can start (LDRM-3028 HCI v1.1 also due 12-21).
+- **Lead on leave 12/23 → 1/3**, back 1/4.
 
 ### Snapshot — 2026-12-17 (release 12/21 confirmed; ASCI fix QA passed; B2B G1 round 2 answered, release by 1/15; Lead on leave 12/23–1/3)
 
@@ -820,7 +833,7 @@ Dev Team:                 ║═════════════════
 | QA active testing begins | W6 | Oct 5 | CAP scenarios (parallel with dev) |
 | Upstream CAP/CIP go to prod | — | Late Nov / early Dec | Real charges start flowing |
 | QA sign-off | W15 | Dec 12 | All regression passing |
-| **ASC production release** | **W16** | **Dec 14–17** | **Ready for deadline** |
+| **ASC production release** | **W16** | **Dec 14–17** | **Ready for deadline** | ✅ **Released 2026-12-21** (LDRM-3031; with the ASCI-29…33 fix) |
 | **Deadline** | — | **Dec 17** | |
 | First real batch run | — | Jan 1, 2027 | On real upstream charges |
 
@@ -972,8 +985,9 @@ ASC is NOT blocked by upstream timelines:
 | 2026/11/30 | 🔴 Bonifacio Day |
 | 2026/12/08 | 🔴 Feast of Immaculate Conception |
 | ~2026/12/12 | QA sign-off |
-| **2026/12/17** | **Production deadline** |
-| **2027/01/01** | **First real batch run** |
+| **2026/12/17** | **Production deadline** (baseline; actual release 12/21) |
+| ✅ **2026/12/21** | **ASCM / ASCA / ASCI released to production** (LDRM-3031): ls-db #1082 14:52 JST (13 migrations, batch 40) → ls-db `ReferencePriceSeeder` ~16:05 JST (3 rows) → accounting #346 16:15 JST. Includes the ASCI-29…33 fix and ASCA-94. |
+| **2027/01/01** | **First batch run on the released code: Pre 06:00 JST** (prod crontab `pre.sh`); Final 1/5 18:00 (`send.sh`); Lead checks the Pre log on 1/4 |
 
 ---
 

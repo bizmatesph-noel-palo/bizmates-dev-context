@@ -90,7 +90,11 @@ CIP refunds are booked as one negative on the **Coaching Intensive charge** (Adm
 
 ---
 
-## Current State (as of 2026-12-16)
+## Current State (as of 2026-12-21)
+
+- **Update 12-21 — RELEASED to production with ASCA** (LDRM-3031): ls-db #1082 14:52 JST (alloc tables, batch 40), reference prices seeded ~16:05 JST (CAP only; CIP has no reference-price rows), accounting #346 16:15 JST (ASCI CIP conversion / refund code + the ASCI-29…33 fix: ASCI-35 / 36 code confirmed in the release branch). ASCI-29 / 31 / 32 / 33 moved to **QA PASSED** 12-21 (Kiro via MCP, Lead asked); ASCI-35 / 36 Done but not in the release plan's Jira list. Deploy verified by DevOps (HEAD `87838d7` on prod-manage; accounting app reads the reference prices). First run on the new code: Pre 2027-01-01 06:00 JST, Final 1/5 18:00. First CIP production data: 202701 batch (2/1 Pre, 2/2 Final). Open from the fix: ASCI-32 platform part (two lessons on one ticket), ASCI-33's 5 named Zipan charges (no lesson-level check), May–Nov Freee / DB data fix (DevOps-owned, owner / timing asked of Kuroda-san). **B2B CIP (ASCI Spec 02):** G1 signed off 12-18, G2 by Harvey-san, release 1/14–1/15. **ASCH:** dev04 freeze ends with the release → HCI sync, then CIP cases.
+
+> The 12-16 notes below are history.
 
 - **Code and QA:** ASCI Coding (ASCI-11) merged and on DEV04; QA regression ended 12-11 with no ASCA / ASCI bugs recorded. The ASCI-29…33 monthly-batch issues are in base ASCM code and are fixed separately (ASCI-35 fix 2 Done, ASCI-36 fix 1 merged; DEV04 run 2 passed 12-16; tickets sit under ASCI-15). ASCI-master = `deployment/dev04` as of 12-11; ASCA-94 (reference-price start 2026-12-01) merged into ASCI-master 12-14 (`f751f7ff`).
 - **Release:** with ASCA, no release PR yet; date 12/17 vs 12/21 and code freeze open. First CIP production data in the 202701 batch (early February).

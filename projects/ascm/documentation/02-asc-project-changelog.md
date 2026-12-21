@@ -352,3 +352,27 @@ Before release, product_id=38 charges paid in August (Kowa Co., order 10030672) 
 - **ArchiverService / MailerService** extracted from `DailyRateCalculationPreLogic`, `SendJournalsDataLogic`, `DataCorrectionLogic` — zip creation and email dispatch are now shared services (reused by ASCA's AllocationDetail CSV).
 - **DataCorrectionLogic drift fixed** — the private `createDailyRateCalculation()` (addDaily path) now skips monthly plans (`BizmatesMonthlyPlanEnum::exists()`) and writes the previously-missing `tax_free` / `country_id` / `gross_amount` fields, matching `CommonUtil`.
 - **ZPR** — the new Zipan 20-lesson plan (`product_id 38`) is now recognized as a monthly plan and routed through the monthly-rate pipeline (excluded from the daily path). Zipan-only, no computation change.
+
+---
+
+## Release Notes — December 2026 (ASCM / ASCA / ASCI, LDRM-3031)
+
+**Release scope:** ASCA (CAP revenue allocation: Spec 01 Foundation, 02a core injection, 02b refund allocation, 02d DataCorrection integration; ASCA-94 CAP start month 2026-12-01), ASCI (CIP conversion + refund split, ASCI Spec 01), and the base ASCM monthly-plan fix for ASCI-29 / 31 / 32 / 33 (ASCI-36 fix 1, ASCI-35 fix 2).
+
+**QA:** regression 11/25–12/11 (+ fix retest to 12/18); ASCI-29 / 31 / 32 / 33 QA PASSED. Sign-off on the release plan: Kuroda-san.
+
+**Deployed:** 2026-12-21 (production), DevOps Yuxuan Liu. Release plan: Confluence AFH 4924375048 (v14).
+
+| Order | Step | Result |
+|---|---|---|
+| 1 | ls-database-migrations PR #1082 (`release/ASC/production` → `deployment/production`), merged 14:52 JST | Container ran `php artisan migrate --force` on start; 13 migrations `2026_06_25_100000`–`100100` Ran (batch 40): 12 `log_alloc_*` / `mst_alloc_reference_prices` tables + FK / unique keys. Additive only. |
+| 2 | ls-db `php artisan db:seed --class="Database\Seeders\Bizmates\ReferencePriceSeeder" --force` (~16:05 JST) | 3 rows, bundle_type 1, effective_from 2026-12-01: 10005 = 18,000; 10015 = 36,000; 10022 = 3,618. First attempt with `--database=bizmates_mysql` failed (connection refused, no data): the alloc tables are on the default `mysql` connection. |
+| 3 | accounting PR #346 (`release/ASC/production` → `main`), merged 16:15 JST | Engine, config `revenue_allocation.php`, monthly-plan fix. Deployed by `git pull` on EC2 prod-manage (fast-forward `06d44a0..87838d7`, 167 files). Verified: `php81 artisan tinker` reads the 3 prices; both apps on `bizmates_new` @ `rds-bizmates.bizmates.internal`. |
+
+**Not deployed:** view `v_alloc_prorations_active` (`db:migrate-view-table` recreates every view; the accounting code does not use the view).
+
+**Rollback (plan):** Level A = revert #346. Level B = revert #346 → `php artisan migrate:rollback --batch=<N> --force` in the ls-db container → revert #1082 (in that order). Price-only removal by scoped SQL `DELETE` (blocked by FK after the first allocation run). Do not use `seed:rollback` (no `--database` option) or `db:rollback-view-table` (drops every view).
+
+**First runs on the new code (prod crontab):** Pre 2027-01-01 06:00 JST (`pre.sh`: `php81 artisan command:MonthlyRateCalculationPreCommand` → `command:DailyRateCalculationPreCommand`), Final 2027-01-05 18:00 (`send.sh`) (December data; CAP allocation for 202612); first CAP / CIP sales data in the 202701 batch (2/1, 2/2).
+
+**Known follow-ups:** `price_flag = 4` rows in `mst_new_price_listing` (since 2026-12-01: 10005 = 20,500, 10015 = 38,500) vs the seeded `price_flag = 2` prices — to confirm with Kuroda-san; `Dev04CapTestDataSeeder` and DEV04 tests ship in the production code; ls-db column comments for `run_type` / `status` disagree with the enums; May–Nov Freee / DB data fix for ASCI-29…33 (DevOps-owned).

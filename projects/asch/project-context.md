@@ -25,9 +25,11 @@
 
 ---
 
-## Current State — NEW ASCH 2027 (as of 2026-12-16)
+## Current State — NEW ASCH 2027 (as of 2026-12-21)
 
 > The sections below describe the canceled 2026 ASCH. For the 2027 Honki campaign the current facts are:
+
+- **Update 2026-12-21:** the ASCA / ASCI code that ASCH runs on is **released to production** (LDRM-3031; accounting #346 merged 16:15 JST). The **dev04 DB freeze ends** with this release, so the HCI-master sync to dev04 (after HCI v1.1, LDRM-3028, also due 12-21) and the dev04 sync from `main` can start; then Glenn-san's HCI cases. Still open: who raises the HCI-sync request with DevOps during the Lead's leave (12/23–1/3); ASCI-39 (Cristoff-san, In Progress); answer to Kuroda-san on whether a fix is needed by ~1/8, release by 1/15.
 
 - **Testing only, no separate release.** There is no ASCH-specific code: the ASCA / ASCI code already covers the behavior, including the corrected shareholder-benefit refund split (Kuroda-san, 2026-12-11). ASCH runs on the ASCA / ASCI code of the 12/21 release. If testing finds nothing, nothing more is released; if it finds a bug, the fix cannot go before 12/21 and is released in January with B2B (the first half-price charges are processed by the February batch, so a week-of-1/11 fix is in time — 11-25 note). The 11-25 decision stands: ASCH issues do not block the ASCA / ASCI release. Residual risk: ASCA / ASCI go live with ASCH not yet validated.
 - **Timing (thread 12-11 → 12-14, `technical-notes/research/ASCH-2027/REF-ASCH2027-05-Slack-Shareholder-TestData-20261211-14.md`):** testing starts **after the 12/21 release** (Kuroda-san, to protect the final ASCx testing and the ASCI / ASCA B2B data on dev04). Outputs: Daily + Monthly CSV only (Monthly for P9). dev04 only (ASC is not on dev05). **HCI-master synced to dev04 after 12/21** — bizmates.jp, MBTI_backend, MBTI_frontend + HCI DB migrations — so the dev04 Honki list gets 10022 and 10025. **Lead's proposal 12-16 (not agreed):** start testing this week; needs Kuroda-san's and Glenn-san's OK.
