@@ -28,6 +28,14 @@ Each sub-spec = its own `.kiro/specs/` folder + branch + PR + G1/G2/G3 gate set 
 
 > **G1 resolution (Rounds 1–2, REF-CAP-12 + REF-CAP-13):** All four Round-1 items resolved: **02b** refund→bundle pairing (Req 9 — `log_refund_history` linkage, refunds excluded from normal grouping, new App row in the execution month, R-12 no-netting, tests i+ii); **02a** #2 mid-run failure (option b: per-pair atomic, completed-with-errors) + #3 re-run (restore N from snapshot, V-7 on restored value); **02c** #4 linking columns (charge_id + bundle/group id + row-kind). Round-2 cleanups applied to 02a/02b (now "good to go" per Kuroda-san). **02c** has one remaining schema decision (skipped/failed-row source — a dedicated `log_alloc_bundle_outcomes` table is proposed; with Kuroda-san). **CIP refunds ARE split** by a fixed per-type rule; identification resolved (REF-CIP-07 — shareholder via `trn_receipt_locked_charge`, else fixed ratio), but the **home** (extend 02b / new sub-spec / ASCI) is still **on hold** pending the scope decision.
 
+## Spec 03 — B2B CAP Extension (delta spec)
+
+| Spec | Folder | Scope | Requirements | G1 (Kuroda-san) | Promoted |
+|---|---|---|---|---|---|
+| **03** B2B CAP Extension | `asca-spec-03-b2b-cap-extension/` | Shared B2B plan-scope rule (`mst_plan.contract_type = 1` + product combination + App-present rule; was `plan_id ≥ 20000000` in the 12-02 draft, changed in G1 round 1 and confirmed in production by ASCI-38) + B2B CAP detection, guards, Scope A refund warning, no-change and release conditions. Companion: `projects/asci/specs/asci-spec-02-b2b-cip-extension/` (CIP side, depends on this spec). | ✅ revised after rounds 1–2 (2026-12-18) | ✅ signed off 2026-12-18 (REF-CAP-19 §4) | ⏳ not yet promoted to the accounting repo (B2B branch from `feature/ASCA/ASCA-master`) |
+
+Evidence: `technical-notes/investigation/20261202-b2b-spec-grounding/REPORT-00-b2b-spec-grounding.md`. Separate release (planned 2027-01-14 – 01-15); B2B branch merged only after the ASCA / ASCI release, which shipped to production on 2026-12-21 (LDRM-3031). G1 signed off by Kuroda-san 2026-12-18; G2 by Harvey-san.
+
 ## Dependencies (all four sub-specs)
 
 1. **Spec 01 Foundation merged** — the engine (`allocate` / `allocateForCharge`), `log_alloc_*` / `mst_alloc_*` tables, enums, run lifecycle, reference-price seeder. Spec 02 only *calls* the engine.

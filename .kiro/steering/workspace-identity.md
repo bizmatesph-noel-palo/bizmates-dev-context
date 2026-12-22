@@ -15,7 +15,7 @@ It contains project-specific knowledge, test cases, investigation reports, JIRA 
 | Project Code | JIRA | Code Repo(s) | Artifacts Directory | Status | Deadline |
 |---|---|---|---|---|---|
 | ASC | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASC/boards/1186/backlog) | `accounting_related_system_for_freee` | `projects/ascm/` | ✅ Deployed (Jun 2026) | — |
-| OLD ASCH | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/boards/1753/backlog) | `accounting_related_system_for_freee`, `ls-database-migrations` | `projects/asch/` (legacy) | ❌ Cancelled (2026-08-07) | — |
+| OLD ASCH | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/boards/1753/backlog) | `accounting_related_system_for_freee`, `ls-database-migrations` | `projects/asch/` (legacy) | ❌ Canceled (2026-08-07) | — |
 | ASCH (NEW 2027) | — (home TBD) | rides ASCA + ASCI | `projects/asch/technical-notes/research/ASCH-2027/` (provisional) | Active — assessment/estimate phase | 2027 campaign |
 | ASCA | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCA/boards/2792/backlog) | `accounting_related_system_for_freee`, `ls-database-migrations` | `projects/asca/` | Active — builds shared foundation | 2026/12/17 |
 | ASCI | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCI/boards/2793/backlog) | `accounting_related_system_for_freee`, `ls-database-migrations` | `projects/asci/` | Active — reuses ASCA foundation | 2026/12/17 |
@@ -33,7 +33,7 @@ It contains project-specific knowledge, test cases, investigation reports, JIRA 
 
 | Project | Lead | Sub-Lead | Developer(s) | Status |
 |---|---|---|---|---|
-| ASCH | Noel Palo | — | Throy Embudo, Cristoff Danganan | ❌ Cancelled (2026-08-07) |
+| ASCH | Noel Palo | — | Throy Embudo, Cristoff Danganan | ❌ Canceled (2026-08-07) |
 | ASCA (ASC for CAP) | Noel Palo | — | Throy Embudo, Cristoff Danganan | ✅ Active (builds foundation) |
 | ASCI (ASC for CIP) | Noel Palo | — | Throy Embudo, Cristoff Danganan | Active (reuses ASCA foundation) |
 | CDB (upstream) | Paolo | — | Efren | ✅ Active |
@@ -41,7 +41,7 @@ It contains project-specific knowledge, test cases, investigation reports, JIRA 
 | CIP (upstream) | Jefferson Gernale | — | Haggai Rei Cacacho | Active (Jasser-san's team) |
 
 **Planned timeline:**
-- ASCH: ❌ Cancelled (2026-08-07)
+- ASCH: ❌ Canceled (2026-08-07)
 - ASCA (ASC for CAP): starts ~September, deadline Dec 17 (builds shared foundation)
 - ASCI (ASC for CIP): starts after ASCA, deadline Dec 17 (reuses foundation)
 - CAP/CIP upstream (Jasser-san's teams): production late Nov / early Dec
@@ -147,16 +147,22 @@ Disambiguation rules:
 - Exceptions: `README.md`
 - Numbered prefixes: `NN-` for ordered sequences (e.g., `01-system-overview.md`)
 
-## JIRA (Atlassian MCP)
+## Writing Conventions
 
-This workspace connects to JIRA via the `mcp-atlassian` MCP server (Jira + Confluence share this one server).
+- **Use American English** in every doc written in this workspace (e.g. canceled / canceling, color, behavior, organize, center, analyze, license as a noun and verb). "Cancellation" keeps the double l (American spelling too).
+- **Do not change** code identifiers, DB columns / values, file paths, or quoted / verbatim text from stakeholders (keep the original spelling there, e.g. `cancelled_at`).
+- `archive/` holds historical copies — leave their spelling as it is.
 
-- **Config:** `.kiro/settings/mcp.json` (gitignored). Launches via `wsl.exe -d Ubuntu-20.04 -- /home/bizdev/.local/bin/uvx mcp-atlassian --env-file .../mcp-jira.env` (Windows Kiro → WSL binary).
-- **Secrets:** `.kiro/settings/mcp-jira.env` (gitignored — `*.env`). Holds `JIRA_*` creds, commented `CONFLUENCE_*` placeholders, and `READ_ONLY_MODE`.
-- **Safety default:** keep `READ_ONLY_MODE=true`; flip to `false` only when creating/updating tickets, then reconnect the server. `autoApprove` only skips prompts — it does not enforce read-only.
+## JIRA + Confluence (Atlassian MCP)
+
+This workspace connects to JIRA and Confluence via one `mcp-atlassian` MCP server (`atlassian`).
+
+- **Config:** `.kiro/settings/mcp.json` (gitignored). Launches via `wsl.exe -d Ubuntu-20.04 -- /home/bizdev/.local/bin/uvx mcp-atlassian --env-file .../mcp-atlassian.env` (Windows Kiro → WSL binary).
+- **Secrets:** `.kiro/settings/mcp-atlassian.env` (gitignored — `*.env`; renamed from `mcp-jira.env` on 2026-11-26). Holds `JIRA_*` and `CONFLUENCE_*` creds (same Atlassian API token), `CONFLUENCE_SPACES_FILTER`, and `READ_ONLY_MODE`.
+- **Safety default:** keep `READ_ONLY_MODE=true`; flip to `false` only when creating/updating tickets or publishing pages, then set it back and reconnect. The switch is shared — `false` opens both Jira and Confluence writes. `autoApprove` lists read tools only (Jira get/search, `confluence_search`, `confluence_get_page`); every write asks first.
 - **Setup/troubleshooting:** see `agentic-toolkit/knowledge/tooling-setup.md` → MCP Server Setup (Windows+WSL launch, `--env-file`, read-only, reconnect gotchas).
 
-Verified working 2026-09-07 (created ASCA-9 as the first MCP-created ticket).
+Verified working 2026-09-07 (created ASCA-9 as the first MCP-created ticket). Confluence read verified 2026-11-26 (search found the AFH page "B2B CAP/CIP Allocation Support — Investigation & Estimate").
 
 ## Dependencies
 

@@ -1,8 +1,8 @@
 # asch — Project Context
 
-> 📌 **NEW ASCH (2027) — note added 2026-11-10.** This file describes the **cancelled 2026 ASCH (OLD ASCH)**. The NEW ASCH (2027) reuses the name only and is a separate, small test-and-verify project. Its docs live in `technical-notes/research/ASCH-2027/`: `REF-ASCH2027-02-Requirements-20261104.md` (authoritative requirements; REF-01 superseded), `REF-ASCH2027-03` (CDB questions), and `asch-2027-development-estimate-20261029.md` (estimate; latest update 2026-11-10 — start 12/7, finish about 12/16–12/21). Live status: `docs/asc-projects-task-tracker.md`. Restructuring the ASCH folder (archive OLD ASCH material, settle the NEW ASCH home) is still deferred.
+> 📌 **NEW ASCH (2027) — note added 2026-11-10.** This file describes the **canceled 2026 ASCH (OLD ASCH)**. The NEW ASCH (2027) reuses the name only and is a separate, small test-and-verify project. Its docs live in `technical-notes/research/ASCH-2027/`: `REF-ASCH2027-02-Requirements-20261104.md` (authoritative requirements; REF-01 superseded), `REF-ASCH2027-03` (CDB questions), and `asch-2027-development-estimate-20261029.md` (estimate; latest update 2026-11-10 — start 12/7, finish about 12/16–12/21). Live status: `docs/asc-projects-task-tracker.md`. Restructuring the ASCH folder (archive OLD ASCH material, settle the NEW ASCH home) is still deferred.
 
-> ⚠️ **CANCELLED (2026-08-07):** The ASCH (Honki Set proration) project was cancelled. The team has pivoted to the **ASC Allocation Framework (ASC-CAP + ASC-CIP)** — a combined framework using shared `asc_alloc_*` tables with `project_code` column. See:
+> ⚠️ **CANCELED (2026-08-07):** The ASCH (Honki Set proration) project was canceled. The team has pivoted to the **ASC Allocation Framework (ASC-CAP + ASC-CIP)** — a combined framework using shared `asc_alloc_*` tables with `project_code` column. See:
 > - `archive/projects/asca/documentation/asc-alloc-scenario-d-injection-timeline-20260811.md` — Scenario D plan (archived 2026-09-23; superseded by the master timeline)
 > - `docs/asc-projects-master-timeline.md` — master timeline
 > - `technical-notes/research/CAP/REF-CAP-05-Upstream-Pricing-Discussion-20260812.md` — confirmed pricing & product_id
@@ -22,6 +22,21 @@
 > Load this at the start of each ASCH session.
 > Also load `projects/ascm/project-context.md` for base ASC system context.
 > If context gets compacted, re-read both files before continuing.
+
+---
+
+## Current State — NEW ASCH 2027 (as of 2026-12-21)
+
+> The sections below describe the canceled 2026 ASCH. For the 2027 Honki campaign the current facts are:
+
+- **Update 2026-12-21:** the ASCA / ASCI code that ASCH runs on is **released to production** (LDRM-3031; accounting #346 merged 16:15 JST). The **dev04 DB freeze ends** with this release, so the HCI-master sync to dev04 (after HCI v1.1, LDRM-3028, also due 12-21) and the dev04 sync from `main` can start; then Glenn-san's HCI cases. **Conflict to settle:** Kuroda-san's 12-21 plan for the ASCI-29…33 May–Nov CSVs loads a production dump into dev04, which overwrites the ASCH test data and the HCI sync; agree the order (May–Nov run first, then rebuild the ASCH data and sync HCI, or the reverse). Still open: who raises the HCI-sync request with DevOps during the Lead's leave (12/23–1/3); ASCI-39 (Cristoff-san, In Progress); answer to Kuroda-san on whether a fix is needed by ~1/8, release by 1/15.
+
+- **Testing only, no separate release.** There is no ASCH-specific code: the ASCA / ASCI code already covers the behavior, including the corrected shareholder-benefit refund split (Kuroda-san, 2026-12-11). ASCH runs on the ASCA / ASCI code of the 12/21 release. If testing finds nothing, nothing more is released; if it finds a bug, the fix cannot go before 12/21 and is released in January with B2B (the first half-price charges are processed by the February batch, so a week-of-1/11 fix is in time — 11-25 note). The 11-25 decision stands: ASCH issues do not block the ASCA / ASCI release. Residual risk: ASCA / ASCI go live with ASCH not yet validated.
+- **Timing (thread 12-11 → 12-14, `technical-notes/research/ASCH-2027/REF-ASCH2027-05-Slack-Shareholder-TestData-20261211-14.md`):** testing starts **after the 12/21 release** (Kuroda-san, to protect the final ASCx testing and the ASCI / ASCA B2B data on dev04). Outputs: Daily + Monthly CSV only (Monthly for P9). dev04 only (ASC is not on dev05). **HCI-master synced to dev04 after 12/21** — bizmates.jp, MBTI_backend, MBTI_frontend + HCI DB migrations — so the dev04 Honki list gets 10022 and 10025. **Lead's proposal 12-16 (not agreed):** start testing this week; needs Kuroda-san's and Glenn-san's OK.
+- **What dev04 can cover before the HCI sync:** P1, P4, P8 (CAP and CIP, except lesson-bundled CIP 1029–1032), P10, P11, P12 and the controls. **After the sync:** P2, P3, P5, P9 (CAP 6th month), P3 CIP, P6, P7, lesson-bundled CIP refund.
+- **Expected values:** workbook for P2, P4–P7, P9–P12; requirements page §4.4 / §4.4b / §5 (AFH 4879155203 and the corrected page `wiki/x/AwDSIgE`) for P1, P3, P8; normal ASCA / ASCI booking for the controls. Glenn-san's P8 CAP shareholder values (30-min plan −19,800 → Coaching −17,991 / App −1,809) fit the same split rule as the code test's 15-min example (−16,486 / −3,314), by hand calculation; the rounding line in `RefundAppRowWriter` is not yet read.
+- **Update 2026-12-17:** ASCA / ASCI release confirmed for **12/21**. Kuroda-san asks when we can know if an ASCH fix is needed ("if difficult to know by 12/21, tell me"); any ASCH fix must be released **by 1/15** (his last working day). Kiro view: not knowable by 12/21; dev04-only cases after the 12/18 regression (first results ~12/22–12/23), HCI cases after the sync (early January); answer by ~1/8. Lead on leave 12/23–1/3.
+- **Open:** Cristoff-san's ticket **ASCI-39** (CDB / HCI branches and test-data commands; the draft file is superseded); who raises the HCI-sync request with DevOps; ASCH test cases and Kiro docs update; confirm with HCI whether the CAP 6th month needs App 10022 in the Honki list; REF-ASCH2027-04 (11-24 page) still not captured; corrected page AwDSIgE not readable by the Atlassian MCP (outside `CONFLUENCE_SPACES_FILTER`).
 
 ---
 
@@ -64,7 +79,7 @@ Honki Set (本気セット) is a **marketing campaign** (not a product or plan) 
 | # | Benefit | Condition |
 |---|---------|-----------|
 | 1 | Month 1: Coaching 50% off | Automatic. Lesson 50% off only for new Lesson contracts (First Month campaign — external). |
-| 2 | App free for 6 months | Lost from following month if Coaching cancelled. |
+| 2 | App free for 6 months | Lost from following month if Coaching canceled. |
 | 3 | Month 6: 50% off | Lost permanently if student cancels mid-way. |
 
 ---

@@ -24,7 +24,7 @@
 | Code | Project | Board | Backlog |
 |---|---|---|---|
 | ASC | ASCM (Accounting System Changes — Monthly) | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASC/summary) | [Backlog](https://bizmates.atlassian.net/jira/software/c/projects/ASC/boards/1186/backlog) |
-| ASCH | ASC Honki Set (cancelled) | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/summary) | [Backlog](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/boards/1753/backlog) |
+| ASCH | ASC Honki Set (canceled) | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/summary) | [Backlog](https://bizmates.atlassian.net/jira/software/c/projects/ASCH/boards/1753/backlog) |
 | **ASCA** | **ASC for CAP** (active — builds foundation) | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCA/summary) | [Backlog](https://bizmates.atlassian.net/jira/software/c/projects/ASCA/boards/2792/backlog) |
 | **ASCI** | **ASC for CIP** (active — CIP uses residual-value pricing, not the allocation engine, per REF-CIP-05) | [Board](https://bizmates.atlassian.net/jira/software/c/projects/ASCI/summary) | [Backlog](https://bizmates.atlassian.net/jira/software/c/projects/ASCI/boards/2793/backlog) |
 | DEVOPS | ASCM Refactor (ArchiverService/MailerService extract + DataCorrectionLogic drift fix) — billed under DEVOPS-6415, linked to ASCA-7 | [DEVOPS-6415](https://bizmates.atlassian.net/browse/DEVOPS-6415) | — |
@@ -34,9 +34,110 @@
 
 ---
 
-## ⚠️ Status / Actuals (as of 2026-11-10)
+## ⚠️ Status / Actuals (as of 2026-12-21)
 
 > The baseline plan below is **preserved** (planned dates unchanged). This section tracks **actual** progress against it. Variance is intentional — it signals the schedule and scope situation for a re-baseline conversation with Kuroda-san / Patrick-san.
+
+### Snapshot — 2026-12-21 (✅ ASCM / ASCA / ASCI released to production; first run on the new code still to watch; Lead's last 2 days before leave)
+
+- **Released 12/21** (baseline deadline 12/17 → 2 working days late, agreed with Kuroda-san / Glenn-san). LDRM-3031, DevOps Yuxuan Liu, release plan AFH 4924375048 (v14).
+  - Lead merged the master → release PRs ~10:05 JST (accounting #343 / #344 / #345, ls-db #1080 / #1081). `release/ASC/production` was 0 behind `main` and ls-db `deployment/production`.
+  - **ls-db #1082** merged 14:52 JST; 13 alloc migrations (12 tables + FK / unique keys) ran on container start, batch 40.
+  - **Reference prices:** ls-db `Database\Seeders\Bizmates\ReferencePriceSeeder` run ~16:05 JST, 3 rows (10005 = 18,000; 10015 = 36,000; 10022 = 3,618; effective_from 2026-12-01). The 1st attempt with `--database=bizmates_mysql` failed (connection refused, no data); the alloc tables are on the default `mysql` connection.
+  - **Accounting #346** merged 16:15 JST (engine + ASCI-29…33 fix ASCI-35 / 36 + ASCA-94); deployed by `git pull` on prod-manage (HEAD `87838d7`); **verified** — the accounting app (`php81`) reads the same 3 reference prices; ls-db and accounting both on `bizmates_new` @ `rds-bizmates.bizmates.internal`.
+  - Not done in this release: view `v_alloc_prorations_active` (not used by the accounting code; `db:migrate-view-table` recreates every view).
+- **Next production runs on the new code (from the prod crontab):** **Pre Fri 2027-01-01 06:00 JST** (`pre.sh`: MonthlyRateCalculationPre → DailyRateCalculationPre) and **Final 2027-01-05 18:00** (`send.sh`; December data, CAP allocation for 202612 per ASCA-94); first CIP / CAP sales data in the 202701 batch (2/1 06:00 Pre, 2/2 18:00 Final). Proposed: Lead checks the 1/1 Pre log on 1/4, before the 1/5 Final.
+- **ASCI-29…33 May–Nov (Kuroda-san 12-21, REF-01 §34):** **no production DB fix** (cause was the accounting logic). Corrected May–Nov CSVs: production dump → dev04 → fixed batch for 202605 → 202611 in order → CSVs to Kuroda-san for a diff by `charge_id` + `target_ym`. Dump to be requested from DevOps now that the release is done; schedule per step owed to Kuroda-san. The dump overwrites dev04 (ASCH test data, HCI sync, B2B QA 1/11–1/13) → order to agree.
+- **Open:** `price_flag = 4` prices in `mst_new_price_listing` since 12-01 (10005 = 20,500, 10015 = 38,500) vs the seeded `price_flag = 2` values — ask Kuroda-san; `send.sh` order double-check (DEVOPS-7251); Miyachi-san / Soli-san not recorded; ASCI-35 / 36 not in the plan's Jira list.
+- **B2B:** G1 signed off 12-18; G2 by Harvey-san 12/18–12/22; dev 1/4–1/8; QA 1/11–1/13; release 1/14–1/15. **ASCH:** dev04 freeze ends with the release → HCI sync and testing can start (LDRM-3028 HCI v1.1 also due 12-21).
+- **Lead on leave 12/23 → 1/3**, back 1/4.
+
+### Snapshot — 2026-12-17 (release 12/21 confirmed; ASCI fix QA passed; B2B G1 round 2 answered, release by 1/15; Lead on leave 12/23–1/3)
+
+- **ASCA / ASCI release: Mon 12/21**, confirmed by Glenn-san (QA regression finishes Fri 12/18) and Kuroda-san; it includes the ASCI-29…33 fix. Release prep not started in git (no PR to `release/ASC/production`). Code freeze not stated.
+- **ASCI-29…33 fix:** ASCI-36 Done; ASCI-29 passed; Kuroda-san's 3 regression checks pass; result 22 confirmed correct (no change); open: lesson check for the 12 unnamed charges (ids not shared yet), PRE vs SEND diff. May–Nov Freee data fixed by Accounting by hand; DB correction can wait (plan for January); corrected May–Nov CSVs requested (method open).
+- **B2B:** round 2 answered (REF-CAP-19): exceptions in the Pre run's `09_ErrorINfo` CSV, Accounting requests fixes via Redmine; order 100317741 is a CEP order, out of scope; sales from February. **Release by 1/15** (Kuroda-san's last working day), before the 2/1 Pre run. G1 sign-off not yet explicit. Plan (Lead's leave 12/23–1/3): G1 12/18 → G2 design + tasks 12/18–12/22 → handover to Harvey-san → dev 1/4–1/8 → DEV04 + QA 1/11–1/13 → release 1/14–1/15.
+- **ASCH:** Kuroda-san asks when we know if a fix is needed (by 12/21?). Not knowable by 12/21; dev04-only cases first (~12/22–12/23), HCI cases after the sync (early January); answer by ~1/8 for a fix by 1/15. ASCI-39 To Do.
+- **Lead on leave 12/23 → 1/3**, back 1/4.
+
+### Snapshot — 2026-12-16 (both ASCI-29…33 fixes on DEV04 and passing run 2; release date open; B2B round 2 in preparation; ASCH = no separate release)
+
+- **ASCI-29…33 fix:** **ASCI-35** (fix 2) Done, merged (PR #339) and on DEV04 (PR #341, 12-14). **ASCI-36** (fix 1) merged into ASC-master (PR #340, 12-15 11:22) and `deployment/dev04` (PR #342, 12-15 14:01); Jira still In Progress. ASCI-34 (baseline) Done. **DEV04 run 2 (Throy-san, 12-16 10:58, exeDate 0201–1201): ASCI-29 fixed** (the 4 next-month rows are gone, −4 rows, −21,978 JPY, nothing else changed), ASCI-31 / 32 / 33 identical to run 1, controls unchanged. Open: Glenn-san's retest; ASCI-36 Zipan question (D-1; not testable on DEV04); PRE vs SEND row-by-row diff; ASCI-37 closure; Kiro has not reviewed the ASCI-35 / 36 code.
+- **ASCA / ASCI release:** no release PR or release-branch activity in git (`release/ASC/production` `15ff3a56` 09-24, `main` `06d44a09` 10-22). Date 12/17 (this timeline) vs 12/21 (Kuroda-san / Glenn-san, "the ASCx release") and code freeze 12/18 vs 12/21 still to settle; Patrick-san on leave 12-15, Jasser-san covering. Release plan, LDRM ticket, Miyachi-san's sign-off, `send.sh` order (DEVOPS-7251), Soli-san's OK: not started.
+- **B2B (paused as a build since 12-07; G1 round 2 in preparation):** ASCI-38 (Cristoff-san, production read-only, 12-15) confirmed Kuroda-san's scope rule (`mst_plan.contract_type = 1`; plans 1016–1032 = 0; 14,663 B2B plans) and found one real paid B2B CIP order (student 308126, plan 20024605, order 100317741, created 12-03; per month Monthly-12 21,120 + Coaching Intensive 36,575 + **App 10012 (not 10022) 1,375**, 3 months; ASCI-38 Q6 corrected an earlier "no App" statement). Needs: ASCI-40 (Q7, Cristoff-san), Lead's Req 6.2 / Req 8 decisions, Confluence refresh, round-2 message to Kuroda-san. **Week-of-1/11 target needs a recheck:** 20 pd against the working days left (12/16–12/18, 12/21–12/23, 12/28–12/29, then 1/4–1/8) while the fix, the 12/21 release and ASCH testing use the same people.
+- **ASCH 2027:** **no separate release** (no ASCH-specific code; Kuroda-san 12-11). It runs on the ASCA / ASCI code that ships on 12/21. Per the 12-11→12-14 thread (REF-ASCH2027-05): testing starts **after 12/21**, Daily + Monthly CSV, dev04 only; **HCI-master synced to dev04 after 12/21** (bizmates.jp, MBTI_backend, MBTI_frontend + HCI DB migrations) so the Honki list has 10022 / 10025; before the sync dev04 covers P1, P4, P8, P10, P11, P12 and controls. Any ASCH bug found goes to January with B2B (no time before 12/21). **Lead's proposal 12-16 (not agreed):** start ASCH testing this week; needs Kuroda-san's and Glenn-san's OK (his request protects the final ASCx testing and the ASCI / ASCA B2B data on dev04). **Ticket drafted** for Cristoff-san: CDB / HCI branches and commands needed for the ASCH test data (not created yet, MCP disconnected).
+- **Branch flow (Lead, 12-16):** no cross-project merges unless it is a code dependency or a large conflict is likely; DEV04 and release merges are done per master (ASC / ASCA / ASCI → DEV04 deployment branch; ASC / ASCA / ASCI → `release/ASC/production` → `main`). Details and the branch-name check (`deployment/ASC/dev04` does not exist, `deployment/dev04` does): `projects/ascm/project-context.md` → "Branching and Deployment Flow".
+- **Unchanged:** one-day overhang → separate ticket; first CAP production month to confirm (2026-12 per ASCA-94 vs 202701).
+
+### Snapshot — 2026-12-14 (week of 12/7 closed: ASCI-29…33 fix designed and ticketed; ASCA / ASCI release window opens)
+
+- **ASCI-29…33 fix:** design `DESIGN-01` done; tickets **ASCI-35** (fix 2, Throy-san) **Done 12-14** — merged into ASC-master (PR #339); **ASCI-36** (fix 1, Throy-san, In Progress; Bizmates + Zipan, order charges only per Kuroda-san), **ASCI-37** (DEV04 verify), **ASCI-34** (DEV04 baseline, in progress). Branches from `feature/ASC/ASC-master` (updated to `main` 12-11), independent of the ASCA / ASCI release. Coding slipped from 12/10–12/11 to 12/14; fix 2 merged 12/14. Estimate about 6 days; target release 12/21 if a release on the code-freeze day is allowed.
+- **ASCA / ASCI release 12/14–12/17 (tentative):** QA regression ended 12/11 with no ASCA / ASCI bugs recorded. ASCA-master / ASCI-master updated from `main` (STRP-4) on 12-11; ASCI-master = `deployment/dev04` as of 12-11. **`effective_from` resolved 12-14:** Kuroda-san's ASCA-94 sets the CAP reference-price start to **2026-12-01** (commit: a 2027-01-01 start would leave December 2026 CAP failing V-4 and unallocated); merged into ASCA-master `884b66a0` and ASCI-master `f751f7ff`. Still to do: release plan + LDRM ticket, Miyachi-san's sign-off, `send.sh` order, Soli-san's OK. **To confirm:** the first CAP production month — 2026-12 (ASCA-94 commit message) vs the 202701 batch in early February (Kuroda-san 11-24, Phase 3 note below).
+- **Code freeze:** 12/18 in this timeline vs 12/21 per Kuroda-san; to confirm (Patrick-san asking Soli-san).
+- **Unchanged:** ASCH release in January (testing only); B2B paused, week-of-1/11 target to recheck; one-day overhang → separate ticket.
+
+### Snapshot — 2026-12-10 (ASCI-29…33 fix takes priority over ASCH; December release target; B2B paused)
+
+- **New work: ASCI-29…33 monthly-plan fix** (found in the ASCI QA regression 12-07; base ASCM code, not caused by ASCA / ASCI). Decided 12-09 with Kuroda-san / Accounting: fix 1 (ASCI-29, no row after the last charge's expiry) + fix 2 (ASCI-31/32/33, count each ticket once in the month of its first lesson, `e.status = 1`, keep result 0). **Estimate about 6 days** (5.5 + 0.5 buffer). ASCI-30 closed (DEV04 data artifact). Analysis: `projects/ascm/technical-notes/investigation/20261207-monthly-plan-regression-tickets/` (REPORT-00 / 01 / 02).
+- **Priority:** this fix comes **before ASCH** (Kuroda-san 12-09). **ASCH release moves to January 2027** (by end of January; business approval pending). ASCH stays testing only (no code changes planned).
+- **Release target for the fix:** within December (Accounting). Working target **12/21** if a release on the code-freeze day is allowed (Patrick-san asking Soli-san). Possible plan (REPORT-02 §7a): 12/10–12/11 dev, 12/14 DEV04 rerun + diff, 12/15–12/17 QA, 12/18 sign-off, 12/21 release. Not agreed; Glenn-san's QA estimate pending.
+- **After the fix:** rerun the fixed batch for May–Nov so Kuroda-san can send Accounting the per-charge differences (Accounting corrects its books). Where to run it is open: DEV04 has QA test data, and the Final batch only inserts, so not on production.
+- **Calendar (PH):** working days to the holidays 12/10–12/11, 12/14–12/18, 12/21–12/23; 12/24–25 and 12/30–31 holidays. **Code freeze date to confirm:** from 12/18 in this timeline (11-25 snapshot) vs 12/21 per Kuroda-san (12-09).
+- **Unchanged:** ASCA / ASCI release 12/14–12/17 (tentative); QA regression to 12/11. The fix uses the same people and DEV04 in the same week.
+- **B2B CAP/CIP:** paused by the Lead on 12-07 (G1 round-2 items open). The week-of-1/11 target needs a recheck: B2B G1 / G2 does not move while the team works on the fix.
+- **New follow-up (separate ticket proposed):** one-day student-product end-date overhang (Zipan PayPal, seen on DEV04 from August) causes a double expiry when there is no later charge; no production case May–Nov.
+
+### Snapshot — 2026-12-03 (B2B spec approach decided; G1 requirements drafted for ASCA + ASCI; JIRA layout drafted; team building 12/3–12/4)
+
+- **B2B CAP/CIP — spec approach decided (Lead, 12-01): two delta specs**, not change requests (B2B amends signed-off requirements in Spec 01, 02a, 02b, 02c and ASCI-01, adds new behavior, and has its own release): `asca-spec-03-b2b-cap-extension` (shared B2B plan-scope rule + CAP) and `asci-spec-02-b2b-cip-extension` (CIP only, depends on ASCA Spec 03). Code placement unchanged (11-24): shared logic in ASCA, pulled into ASCI.
+- **G1 requirements drafted (12-02, Kiro-assisted, dev-context):** ASCA Spec 03 — 7 requirements, 30 criteria; ASCI Spec 02 — 6 requirements, 18 criteria. Every criterion traced to its source in the grounding register (`projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/`). G1 questions: B2B2C range inside `≥ 20000000`; guards B2B-only or all plans; outlier plan 10005951; student replacement (proposal: DEV04 after the B2B test data); lesson-included B2B CIP plans. **G1 was due 12/1; drafts announced at the 12-02 DSM; sending to Kuroda-san not confirmed.**
+- **No enum change** needed for B2B or ASCH: B2B is a range rule next to the existing enums (Admin can create any plan_id); ASCH uses the existing CAP / CIP plans.
+- **JIRA layout drafted (12-03, not created):** one epic + 6 stories per project (`[Spec 03] —` ASCA, `[Spec 02] —` ASCI). Estimate stays **20.0 pd** (Cristoff-san, Scope A): ASCA 15.0 (incl. shared spec / review / DEV04 / QA), ASCI 5.0. Creation timing (after G1 or epic + Requirements story now) is the Lead's decision.
+- **B2B schedule (revised view):** G1 slipped from 12/1 (drafts out ~12/2–12/7); G2 cannot start before 12/7 (12/3–4 team building, 12/8 holiday) instead of 12/2–12/4; dev 12/7–12/18 starts later accordingly. Release target unchanged: **week of 2027-01-11 (tentative)** — to re-check once G1 is signed off.
+- **Non-working:** 12/3 IT team building; 12/4 team building + company Christmas party; resume Mon 12/7; 12/8 PH holiday. QA regression days left: 12/7, 12/9–12/11.
+- **Unchanged:** ASCA / ASCI release 12/14–12/17 (tentative); QA regression to 12/11; code freeze from 12/18.
+
+### Snapshot — 2026-12-01 (SendJournal schedule change in force from 12/2; release-plan check added)
+
+- **DEVOPS-7251** (SendJournal → 18:00 JST on the 2nd business day): **Done** (2026-11-19), deployed to production 2026-11-13; first run **2026-12-02 18:00 JST**. DevOps-owned, not ASC-team work. The `send.sh` command order (MonthlyRate before SendJournal) and `pre.sh` are not confirmed in the ticket → **added to the ASCA / ASCI release plan as a double-check (Lead)**.
+- **Runs to watch after the release:** **2027-01-05 18:00** — first SendJournal on the released ASCA / ASCI code (December data, no CAP/CIP); **2027-02-02 18:00** — first run with CAP/CIP data (202701).
+- CAP-382 → Done (12-01). No other plan or date changes since 11-25.
+
+### Non-working days — PH dev team, 2026-11-26 → 2027-01-15 (added 2026-11-26)
+
+> Source: Patrick-san's lists (Slack 2026-11-13 and #prj_asch 2026-11-24) + the baseline PH holiday table below. Weekends are always off. The baseline table further down (Aug 31, Nov 2, Nov 30, Dec 8) is preserved as planned; this table is the current list.
+
+| Date | Day | Reason |
+|---|---|---|
+| 2026-11-30 | Mon | PH holiday (Bonifacio Day) |
+| 2026-12-03 – 12-04 | Thu – Fri | IT team building (12-04 also the company Christmas party) |
+| 2026-12-08 | Tue | PH holiday (Immaculate Conception) |
+| 2026-12-24 – 12-25 | Thu – Fri | PH holiday (Christmas Eve / Christmas Day) |
+| 2026-12-30 – 12-31 | Wed – Thu | PH holiday (Rizal Day / last day of the year) |
+| 2027-01-01 | Fri | New Year's Day |
+
+**Working days left in key windows (PH team):** 11/26 → 12/1 (B2B G1): 3 (11/26, 11/27, 12/1). 11/25 → 12/11 (QA regression): 9 by this table, including 11/25 (Patrick-san counted "9 days, 10 if we include today"; QA committed 10 days). 12/14 → 12/17 (release): 4. 12/18 → 1/8 (code freeze, B2B dev / G3 / QA): 11.
+**JP side:** JP holidays and the JP year-end break for this period are **not recorded** (Kuroda-san / Accounting availability) — to confirm before the 12/14–12/17 release and the January B2B schedule. JP and PH calendars are independent (see the work-schedule note above).
+
+### Snapshot — 2026-11-25 (phased plan agreed; release 12/14–12/17 tentative; one QA regression 11/25–12/11; B2B week of 1/11)
+
+- **Phase 1 — ASCA / ASCI release (without B2B): tentative 12/14–12/17** (Kuroda-san's summary in #prj_asch 11-25, confirmed by the Lead; Patrick-san had first proposed the week of 12/7). Steps: QA sign-off → release plan → LDRM ticket (Patrick-san). CIP retest running under ASCI-26.
+- **Phase 2 — ASCH: no separate release.** One QA regression for ASCM / ASCA / ASCI / ASCH **11/25–12/11** (QA committed 10 days, Katie Medina). If the ASCH patterns pass, the ASCA / ASCI release covers ASCH. ASCH issues do not block that release. A logic change, if QA finds one, is estimated and scheduled; per the Lead it is released in January 2027.
+- **Code freeze from 12/18** (no release; development continues).
+- **Phase 3 — B2B CAP/CIP: release week of 1/11/2027** (tentative, approved by the business side 11-24). Kuroda-san's conditions: own branch, not merged into the shared branch before the release; zero difference on B2C/B2E rows on DEV04; no change on non-CAP/CIP rows with November production data; skip only the B2B bundle; 0 production charges with plan_id ≥ 20000000 + 10022. Code placement (Lead 11-24): shared logic in ASCA then pulled into ASCI. Spec approach still to decide. B2B sells CAP/CIP from the April 2027 plan revision.
+- **First production batch with CAP/CIP data: the 202701 batch in early February 2027** (CAP/CIP sales start in January; the 1/1 batch has no CAP/CIP data — Kuroda-san 11-24).
+- **Other dates:** CDB code to DEV04 11/25–11/27; CAP beta 12/1, CIP beta 12/2, beta takedown about 12/9–12/10 (unconfirmed); holidays 11/30, 12/3–4 (team building), 12/8, 12/24–25, 12/30–31, 1/1.
+
+### Snapshot — 2026-11-24 (Lead back; CAP retest passed; CIP-218 on dev04; B2C/E UAT done; B2B CAP/CIP extension added; ASCH test sheet received)
+
+- **ASCA (CAP):** CAP-382 (immediate REST also ends the App) merged into `deployment/dev04` via ASCI-24 (Cristoff-san, 11-13); **Glenn-san's ASCA retest passed on DEV04 (11-20), CAP-382 → QA (Passed)**. JIRA Done: ASCA-18, 86, 87, 90, 91, 93 (master/main synced into dev04 on 11-13). Still open: ASCA-81 (In Progress, admin). dev04 not re-synced since 11-13 (production releases merged into master / main on 11-18).
+- **ASCI (CIP):** JIRA Done: ASCI-12, 17, 19, 20, 21, 22, 23 (11-11 rerun, CSVs match the ASCI-19 values), 24, **25** (CIP-base merged into `deployment/dev04`, PR #21310, Cristoff-san, 11-23; CIP-218 `489f4b0` in dev04 per git; CIP-220 not confirmed). CIP-218 / CIP-220 STG (QA PASSED). **Next: CIP retest** (Throy-san reruns, Glenn-san retests). Still open: ASCI-13 (unassigned), ASCI-14 (Glenn-san).
+- **B2C/E UAT:** done by the business side (~11-19/20) on Cristoff-san's 11-17 all-months DEV04 rerun; Glenn-san created the missing 1-1 / 1-3 / 3-2 cases. Five students with App ¥0 raised by Kuroda-san (2886, 303174, 471, 7185, 8208) — Kiro's read: test-data pairing, not the formula; not confirmed on DEV04; reply not sent.
+- **NEW — B2B CAP/CIP allocation extension.** B2B CAP/CIP is not detected (detection gates on `plan_id` 1016–1032). Accounting: B2B CAP/CIP not sold until released. Agreed with Kuroda-san: `plan_id ≥ 20000000` + product combination, App-present check in SQL, Scope A (no B2B refund split, warning log). Estimate **20 pd** (Cristoff-san, Confluence v6). **Schedule: G1 11/24–12/1, G2 12/2–12/4, dev 12/7–12/18, G3 + DEV04 12/21–12/23, QA 1/5–1/8, separate release week of 1/12/2027.** Owner Cristoff-san; Throy-san helps on CIP. **Code placement decided (Lead, 11-24):** logic shared by CAP and CIP goes into ASCA and is pulled into ASCI; unique logic goes into its own project; ASCA is the dependency for ASCI. **Still to decide:** delta spec vs change requests (B2B changes the plan_id requirements in Spec 01, 02a, 02b, ASCI-01). Staging student-replacement test (R15) pending. Not part of the 12/17 ASCA / ASCI deadline.
+- **ASCH (NEW 2027):** Kuroda-san's provisional calculation patterns received 11-23 (P2, P4–P7 and new P9–P12; P1 / P3 / P8 on the requirements page). His three notes checked against the code — all match, no new logic. Testing only, start **12/7**; Throy-san test design and expected values, Glenn-san DEV04 data and QA. The 11-10 estimate (finish about 12/16–12/21) covered P1–P8 only; P9–P12 not yet estimated. CIP cases P10b / P10d / P11b were waiting on ASCI-25 (now Done).
+- **Ops:** DEVOPS-7251 — SendJournal (Final) moves to 18:00 JST on the 2nd business day from 2026-12-02; deployed to production 11-13.
+- **Calendar:** PH 12/3–12/4 team building, 12/8, 12/24–25, 12/30–31 (per Patrick-san). The 12/1–12/4 DEV04 pull window overlaps 12/3–12/4.
+- **Assignments (Kuroda-san's proposal, Patrick-san 11-23):** Cristoff-san B2B; Throy-san ASCH + B2B CIP help; Lead specs / reviews; Glenn-san QA for both.
 
 ### Snapshot — 2026-11-10 (ASCI-19 QA PASS on DEV04; ASCI-22 ticketed; ASCA-90/91 assigned; ASCH start moved to 12/7; last working day before leave)
 
@@ -136,7 +237,7 @@
 - **CEIL steering note ([ASCA-79](https://bizmates.atlassian.net/browse/ASCA-79)) — ✅ merged.**
 - **DEV04 re-run ([ASCA-80](https://bizmates.atlassian.net/browse/ASCA-80)) — ✅ done** (Throy, reported at 2026-10-26 DSM): redeployed + re-ran batch to **regenerate QA reports** after the 02c removal. Month wording reconciled — batch processes the previous month, so "Sept/Oct data" → "Oct/Nov report" (same run).
 - **DB-safety fix (ASCA-70 follow-on):** two sub-tickets drafted + grounded (accounting→ASCA-17, ls-db→ASCA-16) with dev-Kiro prompts; awaiting Lead review → JIRA creation.
-- **NEW ASCH (2027) requirements:** Kuroda-san/Patrick-san provided new requirements for a **2027 ASCH** project (⚠️ NOT the 2026 cancelled predecessor — name reused only). Lead to review and determine overlap with the old cancelled ASCH vs. new scope, then give feedback. Not yet reviewed.
+- **NEW ASCH (2027) requirements:** Kuroda-san/Patrick-san provided new requirements for a **2027 ASCH** project (⚠️ NOT the 2026 canceled predecessor — name reused only). Lead to review and determine overlap with the old canceled ASCH vs. new scope, then give feedback. Not yet reviewed.
 - **ASCI-01 requirements → G1 feedback RECEIVED from Kuroda-san** (shared at DSM). Now being ingested/processed; then promote requirements + create the ASCI epic/stories → design/build. (Supersedes the 2026-10-23 "awaiting sign-off" line.)
 - **Leave coverage (Nov 11–23):** **Throy-san to oversee ASCI** during the Lead's leave (confirm before leave). ASCA is dev-complete + 02c-removed → minimal leave risk.
 
@@ -246,7 +347,7 @@ New requirements landed after the baseline was set — these expand scope, so th
 ## Overview
 
 ```
-ASCH (Honki Set):                    Jul 30 ═══ Aug 7 ╳ CANCELLED
+ASCH (Honki Set):                    Jul 30 ═══ Aug 7 ╳ CANCELED
 ASCM Refactor (DEVOPS-6415):         Aug 24–28 (W0) — prep + regression
 ZPR (DEVOPS, Cristoff):              Sep 9–18 — Zipan 20L enum add; ★ release before Oct 1 (PRE batch)
 Spec Preparation (Lead):             Aug 31–Sep 5 (W1) — steering files + spec session (parallel with QA)
@@ -303,7 +404,7 @@ First real batch:                    Jan 1, 2027
 | **ASCI** (second) | Noel Palo | — | Throy Embudo, Cristoff Danganan | Patrick-san |
 | **CDB** (upstream) | Paolo Sandoval | — | Efren Petarte | Patrick-san |
 | **ASCM** (completed) | Noel Palo | — | Team (deployed Jun 2026) | Patrick-san |
-| **ASCH** (cancelled) | Noel Palo | — | — | Patrick-san |
+| **ASCH** (canceled) | Noel Palo | — | — | Patrick-san |
 
 **QA Team Assignments:**
 
@@ -733,7 +834,7 @@ Dev Team:                 ║═════════════════
 | QA active testing begins | W6 | Oct 5 | CAP scenarios (parallel with dev) |
 | Upstream CAP/CIP go to prod | — | Late Nov / early Dec | Real charges start flowing |
 | QA sign-off | W15 | Dec 12 | All regression passing |
-| **ASC production release** | **W16** | **Dec 14–17** | **Ready for deadline** |
+| **ASC production release** | **W16** | **Dec 14–17** | **Ready for deadline** | ✅ **Released 2026-12-21** (LDRM-3031; with the ASCI-29…33 fix) |
 | **Deadline** | — | **Dec 17** | |
 | First real batch run | — | Jan 1, 2027 | On real upstream charges |
 
@@ -846,7 +947,7 @@ ASC is NOT blocked by upstream timelines:
 
 | Date | Event |
 |---|---|
-| 2026/08/07 | ASCH cancelled |
+| 2026/08/07 | ASCH canceled |
 | 2026/08/10 | DB design received from Kuroda-san |
 | 2026/08/11 | Scenario D proposed |
 | 2026/08/12 | CAP pricing + plan_ids confirmed (REF-CAP-05/06/08) |
@@ -885,8 +986,10 @@ ASC is NOT blocked by upstream timelines:
 | 2026/11/30 | 🔴 Bonifacio Day |
 | 2026/12/08 | 🔴 Feast of Immaculate Conception |
 | ~2026/12/12 | QA sign-off |
-| **2026/12/17** | **Production deadline** |
-| **2027/01/01** | **First real batch run** |
+| **2026/12/17** | **Production deadline** (baseline; actual release 12/21) |
+| ✅ **2026/12/21** | **ASCM / ASCA / ASCI released to production** (LDRM-3031): ls-db #1082 14:52 JST (13 migrations, batch 40) → ls-db `ReferencePriceSeeder` ~16:05 JST (3 rows) → accounting #346 16:15 JST. Includes the ASCI-29…33 fix and ASCA-94. |
+| 2026/12/21 | **ASCI-29…33: no production DB fix** (Kuroda-san). Corrected May–Nov CSVs from a production dump on dev04 (fixed batch 202605 → 202611); dump requested after the release. |
+| **2027/01/01** | **First batch run on the released code: Pre 06:00 JST** (prod crontab `pre.sh`); Final 1/5 18:00 (`send.sh`); Lead checks the Pre log on 1/4 |
 
 ---
 

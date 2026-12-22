@@ -1,6 +1,6 @@
 # Account Types (Contract Types)
 
-**Last updated:** 2026-08-03
+**Last updated:** 2026-12-15 (B2B scope = `mst_plan.contract_type = 1`; production plan / charge counts from ASCI-38) · 2026-11-24 (B2B / B2B2C plan ranges + B2B CAP/CIP allocation status; OLD ASCH section marked history)
 
 ---
 
@@ -288,11 +288,53 @@ Both log tables share the same structure:
 
 ---
 
-### ASCH Impact: Contract Type Changes During Honki Set
+### OLD ASCH Impact: Contract Type Changes During Honki Set (canceled 2026-08-07 — history only)
 
-Contract type transitions affect ASCH revenue proration:
+> The OLD ASCH proration was never built. For the 2027 Honki campaign (NEW ASCH, testing only), a contract change shows up only through the charges themselves — e.g. pattern P11 (B2C/B2E → B2B in the half-price first month; per Kuroda-san's provisional sheet the overlap is a prorated refund, FLOOR(daily price) × overlap days, e.g. 7,425 / 31 = 239 × 21 = 5,019; the B2B charge is not allocated until the B2B CAP/CIP extension below is released).
+
+Contract type transitions affected the planned OLD ASCH revenue proration:
 - **B2E → B2B switch** (Pattern 7): Future-only reversion, past prorated discounts kept. Student excluded from future ASCH runs.
 - **Charge-level contract_type**: ASCH reads `trn_charge.contract_type` per charge, not `trn_student.contract_type`, because individual charges retain the contract type they were created under.
 - **department_id on refund**: When B2E→B2C happens, existing charges get `department_id = 0`, affecting Freee journal `mst_rule_for_journals` lookup.
 
 **Source:** REF-ASCH-06 §3 (Eligibility-Loss Handling)
+
+---
+
+## B2B / B2B2C Plans and the CAP / CIP Allocation (added 2026-11-24)
+
+**Plan contract type (`mst_plan.contract_type`) — the B2B scope key (updated 2026-12-15).** Plans carry their own `contract_type`, with the same values as the student / charge (0 = B2C/B2E standard plans, 1 = B2B, 2 = B2B2C). It is set by the Admin screen button used to create the plan; B2B2C plans are created as 30000000 + `department_id` with `contract_type = 2` (bizmates.jp `controller/api/admin/corp.php` ~424–440, `model/planModel.php:20, 25–26`). Admin can type any plan ID, so a `plan_id` range does not identify B2B (Kuroda-san, G1 round 1, 2026-12-03, `research/CAP/REF-CAP-18-…`).
+
+**Production counts (Bizmates prod, Metabase, Cristoff-san, 2026-12-15, ASCI-38; CSVs in `projects/asca/technical-notes/investigation/20261202-b2b-spec-grounding/`):**
+
+| `mst_plan.contract_type` | Plans | plan_id range | Notes |
+|---|---|---|---|
+| 0 | 127 | 1–2001 | Standard plans, incl. CAP 1016–1019, 1022, 1023, 1026, 1027 and CIP 1028–1032 (all `0`) |
+| 1 (B2B) | 14,663 | 10005951–2001378011 | 14,662 at `plan_id ≥ 20000000` + outlier 10005951; 2001378011 is also `1` |
+| 2 (B2B2C) | 3,213 | 30000001–30013195 | No `contract_type = 2` plan below 30000000 |
+
+Charges on `contract_type = 1` plans (2026-12-15): Coaching 10005 = 12,617, Coaching 10015 = 1,266 (coaching-only, expected), **App 10022 = 0**, **Coaching Intensive 10025 = 3** (unexpected; follow-up Q5 / Q6 in ASCI-38).
+
+*History — earlier ranges (Cristoff-san's B2B investigation, Confluence AFH 4872699994, v6 2026-11-20, re-read at v7 2026-11-26):*
+
+| Range | Who | Notes |
+|---|---|---|
+| 1016–1027 | CAP (standard plans) | ASCA allocation detects these |
+| 1028–1032 | CIP (standard plans) | ASCI conversion / refund split detects these |
+| 20000001–20024537 | **B2B** company plans (14,545 plans on 11-20) | Not detected by ASCA / ASCI today |
+| 30000001–30013186 | **B2B2C** department plans (3,204 on 11-20) | One plan has Coaching Intensive 10025 but no App 10022 (`planModel.php:333-340`) |
+
+**Current behaviour:** CAP / CIP detection gates on plan_id 1016–1032, so a B2B student on a company plan with Coaching + App is **not allocated** (App stays ¥0, Coaching keeps the full amount). Found in the B2C/E UAT mapping (2026-11). **Accounting decision: B2B CAP/CIP is not sold until the B2B allocation is released.**
+
+**Planned B2B CAP/CIP extension (agreed with Kuroda-san; G1 pending, round 2 open):**
+- Detection (**changed 2026-12-03**): the **plan's** `mst_plan.contract_type = 1` + product combination + App-present check in SQL. No filter on `trn_charge.contract_type` or the student's contract type. Confirmed in production 2026-12-15: CAP/CIP plans 1016–1032 are `0`, so B2C/B2E bundles are not picked up twice. About 4,000 B2B coaching-only charges a year (13,883 in total on `contract_type = 1` plans, 2026-12-15) must be kept out by the App-present check. *(Was: `plan_id ≥ 20000000` + product combination, no `contract_type` filter.)*
+- Safety-net guards kept (per Sales: B2B App always ¥0, same dates, no CAP + CIP coaching together, discount already in `paid_price`).
+- **Scope A:** no B2B refund split, a warning log only (no B2B refunds in prod; after a B2B refund the allocated App revenue is not reversed — manual fix).
+- B2B is BANK-paid and not renewed.
+- **Business context (Kuroda-san, Slack 2026-11-17 / 11-19):** B2B starts selling CAP/CIP from the **April 2027 plan revision** (at most one early case before that). Same list prices as B2C, plus long-term discounts (6 months 5% off, 12 months 10% off) typed by hand into `paid_price` — no separate discount logic. Rounding follows the existing logic (CIP: App = FLOOR, Coaching = total − App); a test for a multi-month charge with a long-term discount is requested. Student replacement (LMS 受講生の入れ替え) may happen; staging test pending.
+- **Release conditions (Kuroda-san, 2026-11-24):** B2B on its own branch, not merged into the shared branch before the 12/14–12/17 release; on DEV04 the UAT data must show zero difference on all B2C/B2E rows between the release code and the B2B code; the November production data must show no change on non-CAP/CIP rows (esp. B2B coaching-only charges); B2B checks skip only the B2B bundle, never fail the whole month; confirm 0 production charges with plan_id ≥ 20000000 and product 10022; if released after the 202701 batch, also compare with its production output.
+- ⚠️ **DEV04 data note:** Kuroda-san's example B2B student 515 (CIP) is on plan **30000067** (30000000 + department_id) on DEV04, while 3000xxxx is the B2B2C range in production. DEV04 test data may differ from production — check before the B2B rule is finalized (the ≥ 20000000 rule covers both ranges). **Update 2026-12-15:** with the `mst_plan.contract_type = 1` rule, this plan is in scope only if its DEV04 `contract_type` is 1. Check it on DEV04 before creating the B2B test data.
+- **Settled (Confluence v7, read 2026-11-26):** CIP also gets the App-present rule (a B2B 10025 charge without an App would otherwise log a `[CIP_CONVERSION]` skip line every run; CIP skips write no table). Production check (Q1-e, 2026-11-20): **0 charges with product 10022 / 10025 on plan_id ≥ 20000000** — B2B CAP/CIP not sold yet, nothing to fix. **Re-check 2026-12-15 (ASCI-38, `contract_type = 1` plans): 10022 = 0, but 10025 = 3** — what they are (real sales, test / admin data, created before or after 11-20) is one paid order created 2026-12-03 (student 308126, plan 20024605, order 100317741, 3 monthly periods 2027-01-04 → 04-03): per month Monthly-12 (product 17) 21,120 + Coaching Intensive 36,575 + **old App 10012 at 1,375** (not 10022). Today the Coaching Intensive is booked in full (CIP conversion accepts only 1028–1032); after the B2B release it stays unconverted because the rule looks for App **10022**. **Explained 2026-12-17 (Kuroda-san):** a real **Executive Plan (CEP)** order, a separate product sold as a half-price trial and registered by hand in Admin; App 10012 and the Monthly-12 amount are intentional; 10025 was a registration mistake that Sales is correcting to 10015. CEP orders stay out of the B2B CAP / CIP rule (`research/CAP/REF-CAP-19-B2B-G1-Feedback-Round2-20261217.md`).
+- **Round-2 decisions (2026-12-17):** B2B sells CAP / CIP from **February 2027** (orders signed in January, contracts from February); a January-paid order is processed in the 202701 Pre run (2/1), so B2B must be live before then, with a requested release **by 1/15**. B2B exceptions are listed in the existing `09_ErrorINfo` CSV of the Pre run; Accounting requests fixes via Redmine before the Final run. No migration needed (plan_id columns hold B2B values). B2B charges are also created by `post_regStudent()` and the B2C → B2B switch (`prorated/refund.php addContract()`, one charge per month per product with per-product end dates) — DEV04 case planned.
+- ~~Open: `≥ 20000000` also covers the B2B2C range; whether the new guards apply to B2B only or all plans.~~ **Resolved 2026-12-03 (Kuroda-san):** B2B2C is excluded by `mst_plan.contract_type = 1`; guards apply to B2B plans only. Outlier plans 10005951 and 2001378011 are `contract_type = 1` (prod, 2026-12-15), so the rule covers them with no special handling; 10005951 has no Coaching / App charges and is not closed in Admin.
+- Release planned the **week of 2027-01-11** (tentative, approved by the business side 2026-11-24; separate from the ASCA / ASCI 12/14–12/17 release). Live status: `docs/asc-projects-task-tracker.md`.
